@@ -192,7 +192,7 @@ router.get('/export', requireAuth, requireArea, async (req, res) => {
 
     const records = (await db.prepare(`
         SELECT ea.work_date, e.employee_id, e.full_name, a.name as area_name,
-               p.title as position_title, ea.status, ea.time_in, ea.time_out,
+               p.title as position_title, ea.status,
                ea.remarks, u.full_name as recorded_by_name
         FROM employee_attendance ea
         JOIN employees e ON ea.employee_id = e.id
@@ -216,8 +216,6 @@ router.get('/export', requireAuth, requireArea, async (req, res) => {
         { header: 'Area / Warehouse', key: 'area_name', width: 22 },
         { header: 'Position', key: 'position_title', width: 20 },
         { header: 'Status', key: 'status', width: 14 },
-        { header: 'Time In', key: 'time_in', width: 12 },
-        { header: 'Time Out', key: 'time_out', width: 12 },
         { header: 'Remarks', key: 'remarks', width: 25 },
         { header: 'Recorded By', key: 'recorded_by_name', width: 20 }
     ];
@@ -238,8 +236,6 @@ router.get('/export', requireAuth, requireArea, async (req, res) => {
             area_name: r.area_name,
             position_title: r.position_title || '—',
             status: r.status.toUpperCase(),
-            time_in: r.time_in || '—',
-            time_out: r.time_out || '—',
             remarks: r.remarks || '—',
             recorded_by_name: r.recorded_by_name || 'System'
         });

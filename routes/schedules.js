@@ -6,17 +6,25 @@ const { getDb } = require('../db/database');
 const { logAction } = require('../services/audit');
 const { DateTime } = require('luxon');
 
+const zone = 'Asia/Manila';
+
+function scheduleDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const date = DateTime.fromISO(value, { zone });
+    return date.isValid ? date : null;
+}
+
 // GET /schedules
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', requireAuth, requireArea, async (req, res) => {
     const user = req.session.user;
     const db = getDb();
-    const view = req.query.view === 'calendar' ? 'calendar' : 'table';
-    const targetDate = req.query.date || DateTime.now().setZone('Asia/Manila').toFormat('yyyy-MM-dd');
+    const today = DateTime.now().setZone(zone).startOf('day');
+    const dt = scheduleDate(req.query.date) || today;
+    const targetDate = dt.toISODate();
     const selectedAreaId = user.role === 'COORDINATOR' ? req.userAreaId : (req.query.area_id ? parseInt(req.query.area_id) : null);
     const departmentId = req.query.department_id ? parseInt(req.query.department_id) : null;
 
     // Compute week range (Monday to Sunday)
-    const dt = DateTime.fromISO(targetDate, { zone: 'Asia/Manila' });
     const weekStart = dt.startOf('week'); // Monday
     const weekDates = [];
     for (let i = 0; i < 7; i++) {
@@ -53,8 +61,8 @@ router.get('/', requireAuth, async (req, res) => {
         SELECT es.*, e.area_id 
         FROM employee_schedules es
         JOIN employees e ON es.employee_id = e.id
-        WHERE es.work_date IN (${placeholders})
-    `).all(...weekDates));
+        WHERE es.work_date IN (${placeholders}) AND ${empWhere.join(' AND ')}
+    `).all(...weekDates, ...empParams));
 
     // Map by employee_id and work_date
     const scheduleMap = {};
@@ -78,7 +86,7 @@ router.get('/', requireAuth, async (req, res) => {
 
     res.render('schedules/list', {
         title: 'Work Schedules - TAASCOR',
-        view,
+        todayStr: today.toISODate(),
         targetDate,
         weekDates,
         employees,
@@ -90,8 +98,47 @@ router.get('/', requireAuth, async (req, res) => {
     });
 });
 
+// Fill only open dates by copying the same weekday from the previous week.
+router.post('/auto', requireAuth, requireArea, async (req, res) => {
+    const date = scheduleDate(req.body.date);
+    if (!date) return res.status(400).json({ error: 'Choose a valid schedule week.' });
+
+    const today = DateTime.now().setZone(zone).startOf('day');
+    const week = date.startOf('week');
+    const end = week.plus({ days: 6 });
+    if (end < today) return res.json({ filled: 0 });
+
+    const user = req.session.user;
+    const areaId = user.role === 'COORDINATOR' ? req.userAreaId : Number(req.body.area_id) || null;
+    const departmentId = Number(req.body.department_id) || null;
+    const previousWeek = week.minus({ weeks: 1 });
+    const result = await getDb().prepare(`
+        INSERT INTO employee_schedules
+            (employee_id, work_date, shift_start, shift_end, is_rest_day, created_by)
+        SELECT source_shift.employee_id, DATE_ADD(source_shift.work_date, INTERVAL 7 DAY),
+               source_shift.shift_start, source_shift.shift_end, source_shift.is_rest_day, ?
+        FROM employee_schedules source_shift
+        JOIN employees e ON e.id = source_shift.employee_id
+        LEFT JOIN employee_schedules existing
+               ON existing.employee_id = e.id AND existing.work_date = DATE_ADD(source_shift.work_date, INTERVAL 7 DAY)
+        LEFT JOIN employee_attendance attendance
+               ON attendance.employee_id = e.id AND attendance.work_date = DATE_ADD(source_shift.work_date, INTERVAL 7 DAY)
+        WHERE source_shift.work_date BETWEEN ? AND ?
+          AND DATE_ADD(source_shift.work_date, INTERVAL 7 DAY) >= GREATEST(?, e.employment_start_date)
+          AND (source_shift.is_rest_day = 1 OR (source_shift.shift_start <> '' AND source_shift.shift_end <> ''))
+          AND e.status = 'active' AND existing.id IS NULL AND attendance.id IS NULL
+          AND (? IS NULL OR e.area_id = ?)
+          AND (? IS NULL OR e.department_id = ?)
+        ON DUPLICATE KEY UPDATE version = employee_schedules.version
+    `).run(
+        user.id, previousWeek.toISODate(), week.minus({ days: 1 }).toISODate(), today.toISODate(),
+        areaId, areaId, departmentId, departmentId
+    );
+    res.json({ filled: result.changes });
+});
+
 // GET /schedules/new
-router.get('/new', requireAuth, async (req, res) => {
+router.get('/new', requireAuth, requireArea, async (req, res) => {
     const user = req.session.user;
     const db = getDb();
 
@@ -102,6 +149,10 @@ router.get('/new', requireAuth, async (req, res) => {
     if (selectedAreaId) {
         empWhere.push('e.area_id = ?');
         empParams.push(selectedAreaId);
+    }
+    if (Number(req.query.department_id)) {
+        empWhere.push('e.department_id = ?');
+        empParams.push(Number(req.query.department_id));
     }
 
     const employees = (await db.prepare(`
@@ -120,7 +171,7 @@ router.get('/new', requireAuth, async (req, res) => {
         employees,
         areas,
         selectedAreaId,
-        defaultDate: DateTime.now().setZone('Asia/Manila').toFormat('yyyy-MM-dd')
+        defaultDate: (scheduleDate(req.query.date) || DateTime.now().setZone(zone)).toISODate()
     });
 });
 

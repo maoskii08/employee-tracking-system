@@ -1,7 +1,8 @@
 <%- include('../partials/layout-top') %>
 
-<div class="page-header">
+<div class="page-header masterlist-header">
     <h2><%= title %></h2>
+    <% if (canExport) { %><a href="/masterlist/export" class="btn btn-sm btn-outline">Download Excel</a><% } %>
 </div>
 
 <% if (rows.length === 0) { %>
@@ -20,7 +21,7 @@
             <tbody>
                 <% for (const row of rows) { %>
                     <tr>
-                        <td><a href="/masterlist/<%= row.id %>/edit" class="btn btn-outline" aria-label="Edit details for <%= row.full_name %>">Edit</a></td>
+                        <td><a href="/masterlist/<%= row.id %>/edit" class="btn btn-sm btn-outline" aria-label="Edit details for <%= row.full_name %>">Edit</a></td>
                         <% for (const [, key] of columns) { %>
                             <td><%= row[key] ?? '' %></td>
                         <% } %>

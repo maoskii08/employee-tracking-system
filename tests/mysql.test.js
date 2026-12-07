@@ -183,9 +183,14 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
             const profilePage=await request('/profile');
             const profileToken=profilePage.text.match(/name="csrf-token" content="([^"]+)"/)[1];
             const avatar='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5xkAAAAASUVORK5CYII=';
-            const updated=await request('/profile',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','x-csrf-token':profileToken},body:new URLSearchParams({full_name:'System Administrator',profile_photo_data:avatar}).toString()});
+            const updated=await request('/profile',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded','x-csrf-token':profileToken},body:new URLSearchParams({full_name:'System Administrator',date_hired:'2025-06-16',profile_photo_data:avatar}).toString()});
             assert.equal(updated.response.status,302);
-            assert.equal((await db.prepare('SELECT profile_photo FROM users WHERE id=1').get()).profile_photo,avatar);
+            assert.deepEqual(await db.prepare('SELECT profile_photo, date_hired FROM users WHERE id=1').get(), {
+                profile_photo: avatar,
+                date_hired: '2025-06-16'
+            });
+            const savedProfile = await request('/profile');
+            assert.match(savedProfile.text, /name="date_hired"[^>]+value="2025-06-16"/);
             const originalCookie=jar.cookie;
             await new Promise(resolve=>server.close(resolve)); server=null;
             await app.shutdown();
@@ -431,8 +436,41 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
             assert.equal(broken.response.status,302);
             assert.match((await request('/attendance')).text,/No attendance data submitted/);
         });
+        await t.test('schedule auto-fill copies last week and preserves manual shifts and area restrictions', async () => {
+            await login('juan.delacruz@taascor.com', 'Coord123!');
+            const { DateTime } = require('luxon');
+            const week = DateTime.now().setZone('Asia/Manila').startOf('week').plus({ weeks: 8 });
+            const available = await db.prepare('SELECT id FROM employees WHERE area_id=1 AND status=? ORDER BY id LIMIT 1').get('active');
+            const outside = await db.prepare('SELECT id FROM employees WHERE area_id=2 AND status=? ORDER BY id LIMIT 1').get('active');
+            const save = db.prepare('INSERT INTO employee_schedules (employee_id, work_date, shift_start, shift_end, is_rest_day, created_by) VALUES (?,?,?,?,?,3)');
+            const monday = week.toISODate();
+            const tuesday = week.plus({ days: 1 }).toISODate();
+            await save.run(available.id, week.minus({ days: 7 }).toISODate(), '08:00', '17:00', 0);
+            await save.run(available.id, week.minus({ days: 6 }).toISODate(), null, null, 1);
+            await save.run(outside.id, week.minus({ days: 7 }).toISODate(), '08:00', '17:00', 0);
+            await save.run(available.id, monday, '09:00', '18:00', 0);
+
+            const page = await request('/schedules?date=' + monday);
+            assert.match(page.text, /id="schedule-auto"/);
+            assert.equal((await postForm('/schedules/auto', { date: monday, area_id: '2' })).response.status, 200);
+            assert.equal((await postForm('/schedules/auto', { date: monday })).response.status, 200);
+            const rows = await db.prepare('SELECT work_date, shift_start, is_rest_day FROM employee_schedules WHERE employee_id=? AND work_date IN (?,?) ORDER BY work_date').all(available.id, monday, tuesday);
+            assert.deepEqual(rows, [
+                { work_date: monday, shift_start: '09:00', is_rest_day: 0 },
+                { work_date: tuesday, shift_start: null, is_rest_day: 1 }
+            ]);
+            assert.equal(await db.prepare('SELECT id FROM employee_schedules WHERE employee_id=? AND work_date=?').get(outside.id, monday), undefined);
+        });
+
         await t.test('coordinator pages and area restrictions', async () => {
             await login('juan.delacruz@taascor.com','Coord123!');
+            assert.equal((await request('/coordinator-attendance/breakdown/4')).response.status, 403);
+            assert.equal((await request('/coordinator-attendance/breakdown/4/export')).response.status, 403);
+            assert.equal((await request('/coordinator-attendance/breakdown/3?date_from=2026-02-30')).response.status, 400);
+            assert.equal((await request('/coordinator-attendance/breakdown/3')).response.status, 200);
+            const breakdown = await request('/coordinator-attendance/breakdown/3/export?date_from=2026-09-16&date_to=2026-09-17');
+            assert.equal(breakdown.response.status, 200);
+            assert.match(breakdown.response.headers.get('content-type'), /spreadsheetml/);
             for(const url of ['/dashboard','/employees','/schedules','/attendance','/coordinator-attendance','/departments','/reports']) {
                 const result=await request(url);
                 assert.equal(result.response.status,200,url);
@@ -505,9 +543,26 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
                 full_name: 'Integration Head HR', role: 'HEAD_HR'
             });
             assert.equal(account.response.headers.get('location'), '/admin/users');
+            await login('integration.headhr', password + 'wrong');
+            const rejected = await request('/login');
+            assert.match(rejected.text, /Incorrect username or password/);
             await login('integration.headhr@taascor.com', password);
-            assert.equal((await request('/coordinator-attendance')).response.status, 200);
+            assert.equal((await request('/dashboard')).response.headers.get('location'), '/coordinator-attendance');
+            await login(' integration.headhr ', password);
+            assert.equal((await request('/dashboard')).response.headers.get('location'), '/coordinator-attendance');
+            const monitor = await request('/coordinator-attendance');
+            assert.equal(monitor.response.status, 200);
+            assert.doesNotMatch(monitor.text, /href="\/(?:schedules|attendance|departments|admin\/(?:areas|positions))(?:[?"#\/])/);
+            for (const path of ['/schedules', '/schedules/new', '/attendance', '/departments', '/admin/areas', '/admin/positions']) {
+                assert.equal((await request(path)).response.status, 403, path);
+            }
             assert.equal((await request('/admin/users')).response.status, 403);
+            const employees = await request('/employees');
+            assert.equal(employees.response.status, 200);
+            assert.match(employees.text, /hr\.santos@taascor\.com/);
+            assert.match(employees.text, /juan\.delacruz@taascor\.com/);
+            assert.doesNotMatch(employees.text, /<td>(?:integration\.headhr|admin)@taascor\.com<\/td>|href="\/employees\/new"/);
+            assert.equal((await request('/employees/1')).response.status, 403);
             assert.equal((await request('/health')).response.status, 200);
         });
         await t.test('localhost employee and department CRUD through forms and JSON endpoints', async () => {
@@ -629,7 +684,8 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
             const page = await request('/masterlist');
             assert.equal(page.response.status, 200);
             assert.match(page.text, /Employee Masterlist/);
-            assert.doesNotMatch(page.text, /Download Excel|QA Other Owner/);
+            assert.match(page.text, /Download Excel/);
+            assert.doesNotMatch(page.text, /QA Other Owner/);
             assert.equal((await request(`/masterlist/${other.lastInsertRowid}/edit`)).response.status, 404);
             const edit = await request(employeeUrl);
             assert.equal(edit.response.status, 200);
@@ -639,6 +695,16 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
             assert.equal((await postForm(employeeUrl, {...employeeForm, middle_name:'QA Middle', tin:'0012345', daily_salary:'550.25'})).response.headers.get('location'), '/masterlist');
             assert.match((await request('/masterlist')).text, /QA Middle/);
             assert.equal(formFields((await request(employeeUrl)).text).tin, '0012345');
+            const download = await fetch(base + '/masterlist/export', { headers: { cookie: jar.cookie }, redirect: 'manual' });
+            assert.equal(download.status, 200);
+            assert.match(download.headers.get('content-disposition'), /employee-masterlist\.xlsx/);
+            assert.match(download.headers.get('cache-control'), /no-store/);
+            const workbook = new (require('exceljs').Workbook)();
+            await workbook.xlsx.load(Buffer.from(await download.arrayBuffer()));
+            const sheet = workbook.getWorksheet('Employee Masterlist');
+            assert.equal(sheet.columnCount, 37);
+            assert.ok(sheet.getSheetValues().some(row => row?.includes('0012345')));
+            assert.ok(!sheet.getSheetValues().some(row => row?.includes('QA Other Owner')));
             assert.equal((await postForm(`/masterlist/${other.lastInsertRowid}/edit`, employeeForm)).response.status, 404);
             assert.equal(await db.prepare('SELECT id FROM masterlist_details WHERE employee_id=?').get(other.lastInsertRowid), undefined);
 
@@ -646,6 +712,7 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
             const hrPage = await request('/masterlist');
             assert.equal(hrPage.response.status, 200);
             assert.match(hrPage.text, /Coordinator Masterlist/);
+            assert.equal((await request('/masterlist/export')).response.status, 403);
             assert.match(hrPage.text, /juan.delacruz@taascor.com/);
             assert.doesNotMatch(hrPage.text, /QA Middle/);
             const coordinatorUrl = '/masterlist/3/edit';

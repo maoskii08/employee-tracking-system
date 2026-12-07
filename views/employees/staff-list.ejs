@@ -1,0 +1,33 @@
+<%- include('../partials/layout-top') %>
+
+<div class="page-header"><h2>Employees</h2></div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Email or Username</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (!staff.length) { %>
+                    <tr><td colspan="4">No HR or Coordinator accounts found.</td></tr>
+                <% } %>
+                <% for (const person of staff) { %>
+                    <tr>
+                        <td><%= person.full_name %></td>
+                        <td><%= person.email %></td>
+                        <td><%= person.role === 'HR' ? 'HR' : 'Coordinator' %></td>
+                        <td><%= person.status.charAt(0).toUpperCase() + person.status.slice(1) %></td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%- include('../partials/layout-bottom') %>

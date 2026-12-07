@@ -15,7 +15,7 @@
 }
 .workspace-app .page-content { max-width: none; padding: 12px clamp(14px, 2vw, 28px) 28px; }
 .workspace-app .sidebar { background: #fff; color: #445162; border-right: 1px solid #eef0f5; overflow: hidden; display: flex; flex-direction: column; }
-.workspace-app .sidebar-logo { min-height: 72px; padding: 12px 16px; background: white; border-bottom: 1px solid #edf0f5; display: flex; align-items: center; justify-content: space-between; position: relative; }
+.workspace-app .sidebar-logo { min-height: 72px; padding: 12px 16px; background: white; border-bottom: 1px solid #edf0f5; display: flex; flex-direction: row; align-items: center; justify-content: space-between; position: relative; }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; color: #3c4956; white-space: nowrap; font-size: 19px; font-weight: 700; letter-spacing: -.5px; text-decoration: none; flex: 1; min-width: 0; }
 .sidebar-brand img { width: 40px; height: 40px; flex: 0 0 40px; object-fit: contain; }
 .sidebar-brand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -28,7 +28,7 @@
 .workspace-app .nav-item { position: relative; display: flex !important; align-items: center !important; gap: 12px !important; min-height: 42px; margin: 2px 0; padding: 10px 14px !important; font-size: 13.5px; font-weight: 500; color: #445162; border-radius: 7px; text-decoration: none; line-height: 1.4; transition: all 0.15s ease; }
 .workspace-app .nav-item .nav-icon { display: inline-flex !important; align-items: center !important; justify-content: center !important; position: static !important; transform: none !important; width: 20px !important; height: 20px !important; min-width: 20px !important; flex: 0 0 20px !important; color: currentColor; }
 .workspace-app .nav-item .nav-icon svg, .workspace-app .nav-item .outline-icon { width: 19px !important; height: 19px !important; display: block; flex-shrink: 0; }
-.workspace-app .nav-item > span:not(.nav-icon) { display: block !important; min-width: 0; flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspace-app .nav-item > span:not(.nav-icon):not(.nav-glow-badge) { display: block !important; min-width: 0; flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace-app .nav-item:hover { background: #f4f6fb; color: #294ba7; }
 .workspace-app .nav-item.active { background: #e5e9f9 !important; color: #284ca9 !important; font-weight: 600 !important; border-left: 3px solid #284ca9 !important; }
 .workspace-app .nav-item.active::after { display: none !important; }
@@ -93,6 +93,23 @@
 .employee-management-page .data-table td .btn { min-width: 40px; height: 28px; padding: 0 7px; border-radius: 5px; font-size: 11px; }
 .employee-management-page .data-table td .btn-outline { border: 0; background: #294ba7; color: #fff; }
 .employee-management-page .data-table td .btn-ghost { border: 0; background: #d7192f; color: #fff; }
+.employee-management-page .filter-bar { gap: 8px; padding: 9px 12px; }
+.employee-management-page .filter-group label { margin-bottom: 3px; }
+.employee-management-page .filter-group .form-control { min-height: 30px; height: 30px; padding-block: 3px; }
+.employee-management-page .filter-bar .btn { min-height: 30px; height: 30px; }
+.employee-management-page .table-responsive { overflow-x: auto; }
+.employee-management-page .data-table { min-width: 780px; table-layout: auto; }
+.employee-management-page .data-table thead th { height: auto; padding: 7px 8px; }
+.employee-management-page .data-table td { height: auto; padding: 5px 8px; line-height: 1.35; }
+.employee-management-page .data-table td .btn { min-height: 27px; height: 27px; }
+.employee-management-page .employee-row-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.workspace-app .masterlist-header { min-height: 0; margin-bottom: 10px; }
+.workspace-app .masterlist-header h2 { font-size: 1.15rem; }
+.workspace-app .masterlist-table .data-table th,
+.workspace-app .masterlist-table .data-table td { padding: 6px 9px; line-height: 1.35; }
+.workspace-app .masterlist-table .data-table td { font-size: .8rem; }
+.workspace-app .masterlist-header .btn,
+.workspace-app .masterlist-table .btn { min-height: 28px; padding: 3px 8px; }
 .dashboard-page .summary-cards, .dashboard-page .hr-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 18px; border: 1px solid #dfe4ef; border-radius: 18px; overflow: hidden; background: #fff; }
 .dashboard-page .hr-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .dashboard-page .summary-card { margin: 0; min-width: 0; min-height: 148px; padding: 25px; border: 0; border-right: 1px solid #dfe4ef; border-radius: 0; box-shadow: none; background: linear-gradient(#fafbfe, #fff 65%); }
@@ -235,8 +252,8 @@
         width: 20px;
         height: 20px;
     }
-    .workspace-app .sidebar .nav-item > span:not(.nav-icon),
-    .workspace-app.sidebar-collapsed .sidebar .nav-item > span:not(.nav-icon) {
+    .workspace-app .sidebar .nav-item > span:not(.nav-icon):not(.nav-glow-badge),
+    .workspace-app.sidebar-collapsed .sidebar .nav-item > span:not(.nav-icon):not(.nav-glow-badge) {
         display: block !important;
         min-width: 0;
     }
@@ -260,9 +277,34 @@
     position: fixed;
     inset: 0;
     margin: auto;
-    max-height: min(88vh, calc(100dvh - 32px));
+    width: min(1100px, calc(100vw - 24px));
+    max-width: none;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     overflow-y: auto;
+    font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+    font-size: .9rem;
+    line-height: 1.55;
+    color: #273548;
 }
+.employee-status-dialog .status-heading h2 {
+    margin: 0;
+    font-size: clamp(1.05rem, 2vw, 1.35rem);
+    font-weight: 650;
+    line-height: 1.35;
+    color: #172c4d;
+    overflow-wrap: anywhere;
+}
+.employee-status-dialog .status-filters label { color: #475569; font-weight: 600; }
+.employee-status-dialog .status-filters input { font-variant-numeric: tabular-nums; }
+.employee-status-dialog .status-content h3 { font-size: 1rem; font-weight: 650; color: #172c4d; }
+.employee-status-dialog .status-case h4 {
+    font-size: .9rem;
+    font-weight: 650;
+    color: #244476;
+    overflow-wrap: anywhere;
+}
+.employee-status-dialog .status-history small { color: #536176; }
 .workspace-app .header-left { flex: 1 1 230px; }
 .workspace-app .header-left h1 { overflow-wrap: anywhere; line-height: 1.45; }
 .workspace-app .header-right { flex-wrap: wrap; justify-content: flex-end; }
@@ -409,3 +451,54 @@
     .workspace-app .worker-batch-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
     .workspace-app .worker-batch-candidate { grid-column: 1 / 3; }
 }
+
+.workspace-app .btw-list-header,
+.workspace-app .btw-list-tabs,
+.workspace-app .btw-list-filters { min-height: 0; margin-bottom: 10px; }
+.workspace-app .btw-list-tabs { flex-wrap: wrap; }
+.workspace-app .btw-list-filters .form-control { min-height: 32px; padding-block: 4px; }
+.workspace-app .btw-list-table { min-width: 720px; }
+.workspace-app .btw-list-table th,
+.workspace-app .btw-list-table td { padding: 8px 10px; }
+.workspace-app .btw-list-table td { font-size: .85rem; line-height: 1.4; vertical-align: top; }
+.workspace-app .btw-list-table td:first-child { min-width: 155px; }
+.workspace-app .btw-list-table td:nth-child(3) { width: 36%; }
+.workspace-app .btw-list-table .btn,
+.workspace-app .btw-list-table .badge { padding: 3px 7px; white-space: nowrap; }
+.btw-list-meta, .btw-list-reference, .btw-list-return { display: block; margin-top: 2px; }
+.btw-list-meta, .btw-list-reference, .btw-list-details { font-size: .75rem; }
+.btw-list-meta { color: #56647a; }
+.btw-list-return { white-space: nowrap; }
+.btw-list-reason, .btw-list-details { overflow-wrap: anywhere; }
+.btw-list-details { margin-top: 3px; color: #56647a; }
+.btw-list-details summary { cursor: pointer; color: #294ba7; }
+.btw-list-details div { margin-top: 3px; white-space: pre-wrap; }
+
+.departments-header { margin-bottom: 14px; }
+.departments-filters { padding: 10px 14px; margin-bottom: 16px; gap: 8px; }
+.departments-filters .form-control { min-height: 34px; padding-block: 5px; }
+.departments-filters .btn { min-height: 34px; padding: 4px 12px; }
+.departments-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    align-items: start;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+.department-card { border-top: 2px solid var(--color-primary); }
+.workspace-app .department-card > .card-body { padding: 14px 16px 10px; }
+.department-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.department-card-heading h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.department-card-heading .badge { white-space: nowrap; }
+.department-description { margin: 8px 0 0; }
+.department-staff { margin-top: 10px; }
+.department-staff summary { color: var(--color-primary); cursor: pointer; font-weight: 600; }
+.department-staff-list { max-height: 160px; overflow-y: auto; margin-top: 6px; }
+.department-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 10px;
+    border-top: 1px solid var(--color-gray-200);
+}
+.department-card-actions .btn { min-height: 29px; padding: 3px 7px; }

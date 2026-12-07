@@ -1,597 +1,219 @@
 <%- include('../partials/layout-top') %>
+<%
+    const position = {
+        ADMIN: 'System Administrator',
+        HR: 'HR Officer',
+        HEAD_HR: 'Head HR',
+        COORDINATOR: 'Operational Coordinator'
+    }[profile.role] || profile.role;
+    const initial = profile.full_name?.charAt(0).toUpperCase() || 'U';
+%>
 
-<div class="fb-profile-wrapper">
-    <!-- Facebook-Style Cover Photo Banner -->
-    <div class="fb-cover-banner">
-        <div class="fb-cover-overlay"></div>
-        <div class="fb-cover-badges">
-            <span class="role-badge <%= profile.role.toLowerCase() %>">
-                <%= profile.role === 'COORDINATOR' ? '🎯 Operational Coordinator' : (profile.role === 'ADMIN' ? '👑 System Administrator' : '👔 HR Officer') %>
-            </span>
-            <% if (areaAssignment) { %>
-                <span class="area-badge">
-                    🏢 Assigned: <strong><%= areaAssignment.name %></strong>
-                </span>
-            <% } %>
+<div class="account-profile">
+    <header class="account-panel">
+        <div class="account-cover">
+            <img src="/images/taascor-profile-cover.png" width="367" height="130" alt="TAASCOR Management &amp; General Services Corp.">
         </div>
-    </div>
-
-    <!-- Profile Header Info Bar (FB-Style Overlapping Avatar) -->
-    <div class="fb-header-bar">
-        <div class="fb-header-left">
-            <!-- Circular Avatar with Camera Trigger -->
-            <div class="fb-avatar-wrap">
-                <div class="fb-avatar-circle" id="avatarPreviewContainer">
-                    <% if (profile.profile_photo) { %>
-                        <img src="<%= profile.profile_photo %>" alt="<%= profile.full_name %>" id="avatarImagePreview" class="fb-avatar-img">
-                    <% } else { %>
-                        <div class="fb-avatar-fallback" id="avatarFallback">
-                            <%= profile.full_name ? profile.full_name.charAt(0).toUpperCase() : 'U' %>
-                        </div>
-                        <img src="" alt="" id="avatarImagePreview" class="fb-avatar-img" style="display: none;">
-                    <% } %>
-                </div>
-                <label for="avatarFileInput" class="fb-avatar-cam-btn" title="Change Profile Picture">
-                    📷
-                </label>
-                <input type="file" id="avatarFileInput" accept="image/png, image/jpeg, image/webp, image/gif" style="display: none;" onchange="handleAvatarFileSelect(event)">
+        <div class="account-identity">
+            <div class="account-avatar">
+                <span id="profileInitial" <%= profile.profile_photo ? 'hidden' : '' %>><%= initial %></span>
+                <img id="profileAvatar" alt="" <% if (profile.profile_photo) { %>src="<%= profile.profile_photo %>"<% } else { %>hidden<% } %>>
             </div>
-
-            <!-- Name and Subtext -->
-            <div class="fb-name-meta">
-                <div class="fb-full-name">
-                    <%= profile.full_name %>
-                    <span class="fb-verified-check" title="Active Verified Account">✓</span>
-                </div>
-                <div class="fb-subtitle-text">
-                    <span><%= profile.email %></span>
-                    <% if (areaAssignment) { %>
-                        <span>•</span>
-                        <span><%= areaAssignment.name %> Station</span>
-                    <% } %>
-                    <span>•</span>
-                    <span>Joined <%= formatDate(profile.created_at) %></span>
-                </div>
-                <% if (profile.bio) { %>
-                    <div class="fb-short-bio">"<%= profile.bio %>"</div>
-                <% } %>
+            <div class="account-name">
+                <h1><%= profile.full_name %></h1>
+                <p><%= position %></p>
+                <% if (profile.bio) { %><p class="account-bio"><%= profile.bio %></p><% } %>
+            </div>
+            <div class="account-actions">
+                <a href="#edit-profile" class="btn btn-primary btn-sm">Edit profile</a>
+                <a href="/change-password" class="btn btn-outline btn-sm">Change password</a>
             </div>
         </div>
+    </header>
 
-        <!-- Right Header Action: Change Password Link -->
-        <div class="fb-header-right">
-            <a href="/change-password" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                <span>🔑</span> Change Password
-            </a>
-        </div>
-    </div>
-
-    <!-- Main Profile Content Grid -->
-    <div class="fb-content-grid">
-        
-        <!-- Left Column: About & Operational Stats -->
-        <div class="fb-col-left">
-            <!-- About Card -->
-            <div class="card p-3 mb-3" style="border-radius: 10px; border: 1px solid #e2e8f0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                <h3 style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin: 0 0 12px 0; display: flex; align-items: center; gap: 6px;">
-                    <span>📌</span> Overview & Details
-                </h3>
-
-                <div class="fb-info-list">
-                    <div class="fb-info-item">
-                        <div class="fb-info-icon">🏢</div>
-                        <div>
-                            <div class="fb-info-label">Assigned Warehouse / Station</div>
-                            <div class="fb-info-val"><%= areaAssignment ? areaAssignment.name : 'All Areas / Unrestricted' %></div>
-                            <% if (areaAssignment && areaAssignment.description) { %>
-                                <div class="text-muted" style="font-size: 0.72rem;"><%= areaAssignment.description %></div>
-                            <% } %>
-                        </div>
-                    </div>
-
-                    <div class="fb-info-item">
-                        <div class="fb-info-icon">📧</div>
-                        <div>
-                            <div class="fb-info-label">Company Email</div>
-                            <div class="fb-info-val"><%= profile.email %></div>
-                        </div>
-                    </div>
-
-                    <div class="fb-info-item">
-                        <div class="fb-info-icon">📱</div>
-                        <div>
-                            <div class="fb-info-label">Contact / Phone</div>
-                            <div class="fb-info-val"><%= profile.phone ? profile.phone : 'Not yet provided' %></div>
-                        </div>
-                    </div>
-
-                    <div class="fb-info-item">
-                        <div class="fb-info-icon">🛡️</div>
-                        <div>
-                            <div class="fb-info-label">Account Role</div>
-                            <div class="fb-info-val"><%= profile.role %> (<%= profile.status.toUpperCase() %>)</div>
-                        </div>
-                    </div>
-
-                    <div class="fb-info-item">
-                        <div class="fb-info-icon">🕒</div>
-                        <div>
-                            <div class="fb-info-label">Last Login</div>
-                            <div class="fb-info-val"><%= profile.last_login_at ? formatDateTime(profile.last_login_at) : 'First Session' %></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Activity Stats Card -->
-            <div class="card p-3 mb-3" style="border-radius: 10px; border: 1px solid #e2e8f0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                <h3 style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin: 0 0 12px 0; display: flex; align-items: center; gap: 6px;">
-                    <span>📊</span> Operational Activity
-                </h3>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                    <div class="fb-stat-box">
-                        <div class="fb-stat-num"><%= stats.totalAttendances %></div>
-                        <div class="fb-stat-lbl">Attendances Marked</div>
-                    </div>
-                    <div class="fb-stat-box">
-                        <div class="fb-stat-num"><%= stats.totalEmployees %></div>
-                        <div class="fb-stat-lbl">Active Staff in Area</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Column: Edit Profile Form -->
-        <div class="fb-col-right">
-            <div class="card p-4" style="border-radius: 10px; border: 1px solid #e2e8f0; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 16px;">
+    <div class="account-columns">
+        <aside class="account-sidebar">
+            <section class="account-panel account-section">
+                <h2>Employment details</h2>
+                <dl class="account-details">
+                    <div><dt>Position</dt><dd><%= position %></dd></div>
                     <div>
-                        <h2 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin: 0;">✏️ Edit Profile Details</h2>
-                        <div class="text-muted" style="font-size: 0.76rem; margin-top: 2px;">
-                            Update your profile picture, personal details, and contact information.
-                        </div>
+                        <dt>Client Assignment</dt>
+                        <dd><%= areaAssignment?.name || 'No specific assignment' %></dd>
+                        <% if (areaAssignment?.description) { %><dd class="account-muted"><%= areaAssignment.description %></dd><% } %>
+                    </div>
+                    <div><dt>Date Hired</dt><dd><%= profile.date_hired ? formatDate(profile.date_hired) : 'Not provided' %></dd></div>
+                    <div><dt>Company email</dt><dd><%= profile.email %></dd></div>
+                    <div><dt>Mobile number</dt><dd><%= profile.phone || 'Not provided' %></dd></div>
+                    <div><dt>Account status</dt><dd class="account-status"><%= profile.status %></dd></div>
+                    <div><dt>Account created</dt><dd><%= formatDate(profile.created_at) %></dd></div>
+                    <div><dt>Last login</dt><dd><%= profile.last_login_at ? formatDateTime(profile.last_login_at) : 'First session' %></dd></div>
+                </dl>
+            </section>
+            <section class="account-panel account-section">
+                <h2>Operational activity</h2>
+                <dl class="account-stats">
+                    <div><dt>Attendances marked</dt><dd><%= stats.totalAttendances %></dd></div>
+                    <div><dt><%= areaAssignment ? 'Active staff in area' : 'Active staff' %></dt><dd><%= stats.totalEmployees %></dd></div>
+                </dl>
+            </section>
+        </aside>
+
+        <section class="account-panel account-section">
+            <h2 id="edit-profile" tabindex="-1">Edit profile</h2>
+            <form method="POST" action="/profile" id="profileEditForm" class="account-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="profile_photo_data" id="profilePhotoDataInput" value="">
+                <input type="hidden" name="remove_photo" id="removePhotoInput" value="0">
+
+                <div class="account-photo">
+                    <h3>Profile photo</h3>
+                    <p class="account-muted">JPEG, PNG, WEBP or GIF, up to 2 MB.</p>
+                    <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                    <div class="account-actions">
+                        <button type="button" id="chooseProfilePhoto" class="btn btn-outline btn-sm">Upload photo</button>
+                        <button type="button" id="removeProfilePhoto" class="btn btn-outline btn-sm" <%= profile.profile_photo ? '' : 'hidden' %>>Remove photo</button>
+                    </div>
+                    <p id="photoStatusText" class="account-muted" role="status"></p>
+                </div>
+
+                <div class="account-fields">
+                    <div class="account-field">
+                        <label for="full_name">Full name <span class="required">*</span></label>
+                        <input id="full_name" name="full_name" class="form-control" value="<%= profile.full_name %>" autocomplete="name" required maxlength="191">
+                    </div>
+                    <div class="account-field">
+                        <label for="phone">Mobile number</label>
+                        <input type="tel" id="phone" name="phone" class="form-control" value="<%= profile.phone || '' %>" autocomplete="tel" maxlength="191">
+                    </div>
+                    <div class="account-field">
+                        <label for="date_hired">Date Hired</label>
+                        <input type="date" id="date_hired" name="date_hired" class="form-control" value="<%= profile.date_hired || '' %>">
+                    </div>
+                    <div class="account-field">
+                        <label for="email_display">Company email</label>
+                        <input type="email" id="email_display" class="form-control" value="<%= profile.email %>" readonly aria-describedby="profile-email-help">
+                        <small id="profile-email-help" class="account-muted">Managed by your administrator.</small>
+                    </div>
+                    <div class="account-field account-wide">
+                        <label for="bio">Bio or designation notes</label>
+                        <textarea id="bio" name="bio" class="form-control" rows="4"><%= profile.bio || '' %></textarea>
                     </div>
                 </div>
 
-                <form method="POST" action="/profile" id="profileEditForm">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <input type="hidden" name="profile_photo_data" id="profilePhotoDataInput" value="">
-                    <input type="hidden" name="remove_photo" id="removePhotoInput" value="0">
-
-                    <!-- Photo Upload Section (FB Style) -->
-                    <div class="profile-photo-edit-strip mb-4">
-                        <div class="edit-avatar-preview">
-                            <div class="preview-circle" id="formPreviewCircle">
-                                <% if (profile.profile_photo) { %>
-                                    <img src="<%= profile.profile_photo %>" alt="" id="formAvatarImg" class="preview-img">
-                                <% } else { %>
-                                    <div class="preview-fallback" id="formAvatarFallback">
-                                        <%= profile.full_name ? profile.full_name.charAt(0).toUpperCase() : 'U' %>
-                                    </div>
-                                    <img src="" alt="" id="formAvatarImg" class="preview-img" style="display: none;">
-                                <% } %>
-                            </div>
-                        </div>
-
-                        <div class="edit-avatar-actions">
-                            <strong style="font-size: 0.85rem; color: #0f172a; display: block; margin-bottom: 4px;">Profile Photo</strong>
-                            <div class="text-muted" style="font-size: 0.74rem; margin-bottom: 8px;">
-                                Tap to choose a new photo from your computer or phone (JPEG, PNG, WEBP, max 2MB).
-                            </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('avatarFileInput').click()">
-                                    📷 Upload Photo
-                                </button>
-                                <% if (profile.profile_photo) { %>
-                                    <button type="button" class="btn btn-ghost btn-sm text-danger" onclick="triggerRemovePhoto()">
-                                        🗑️ Remove Photo
-                                    </button>
-                                <% } %>
-                            </div>
-                            <div id="photoStatusText" style="font-size: 0.72rem; color: #16a34a; font-weight: 700; margin-top: 6px; display: none;">
-                                ✓ New photo ready! Click "Save Changes" below to apply.
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Full Name -->
-                    <div class="form-group mb-3">
-                        <label for="full_name" style="font-weight: 700; font-size: 0.8rem; color: #334155;">
-                            Full Name <span class="required">*</span>
-                        </label>
-                        <input type="text" id="full_name" name="full_name" class="form-control" value="<%= profile.full_name %>" required style="font-size: 0.85rem; padding: 8px 12px; border-radius: 6px;">
-                    </div>
-
-                    <!-- Email (Read-Only) -->
-                    <div class="form-group mb-3">
-                        <label for="email_display" style="font-weight: 700; font-size: 0.8rem; color: #334155;">
-                            Official Email <span class="text-muted" style="font-weight: normal; font-size: 0.74rem;">(Managed by Administrator)</span>
-                        </label>
-                        <input type="email" id="email_display" class="form-control" value="<%= profile.email %>" readonly disabled style="background: #f8fafc; font-size: 0.85rem; padding: 8px 12px; border-radius: 6px; color: #64748b;">
-                    </div>
-
-                    <!-- Phone Number -->
-                    <div class="form-group mb-3">
-                        <label for="phone" style="font-weight: 700; font-size: 0.8rem; color: #334155;">
-                            Contact / Mobile Number
-                        </label>
-                        <input type="text" id="phone" name="phone" class="form-control" value="<%= profile.phone || '' %>" placeholder="e.g. 0917-123-4567" style="font-size: 0.85rem; padding: 8px 12px; border-radius: 6px;">
-                    </div>
-
-                    <!-- Bio / Operations Note -->
-                    <div class="form-group mb-4">
-                        <label for="bio" style="font-weight: 700; font-size: 0.8rem; color: #334155;">
-                            Bio / Designation Notes
-                        </label>
-                        <textarea id="bio" name="bio" class="form-control" rows="3" placeholder="Brief note about your role, shift schedule, or station responsibilities..." style="font-size: 0.85rem; padding: 8px 12px; border-radius: 6px;"><%= profile.bio || '' %></textarea>
-                    </div>
-
-                    <!-- Submit Button -->
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #f1f5f9; padding-top: 16px;">
-                        <a href="/dashboard" class="btn btn-outline btn-sm">Cancel</a>
-                        <button type="submit" class="btn btn-primary btn-sm" style="padding: 8px 24px; font-weight: 800; font-size: 0.84rem; box-shadow: 0 2px 6px rgba(37,99,235,0.25);">
-                            💾 Save Profile Changes
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
+                <div class="account-actions account-footer">
+                    <a href="/dashboard" class="btn btn-outline">Cancel</a>
+                    <button type="submit" id="saveProfile" class="btn btn-primary">Save profile changes</button>
+                </div>
+            </form>
+        </section>
     </div>
 </div>
 
 <style>
-/* ============================================================ */
-/* FACEBOOK-STYLE PROFILE STYLING (CLEAN & MODERN ENTERPRISE)   */
-/* ============================================================ */
-.fb-profile-wrapper {
-    max-width: 1040px;
+.account-profile {
+    --account-line: #dce3ed;
+    --account-muted: #475569;
+    max-width: 1120px;
+    min-width: 0;
     margin: 0 auto;
-    padding-bottom: 40px;
+    padding: 0 0 32px;
+    color: #17253b;
 }
-
-/* Cover Banner */
-.fb-cover-banner {
-    position: relative;
-    height: 180px;
-    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 40%, #2563eb 70%, #38bdf8 100%);
-    border-radius: 12px 12px 0 0;
-    overflow: hidden;
+.account-profile [hidden] { display: none !important; }
+.account-panel { min-width: 0; background: #fff; border: 1px solid var(--account-line); border-radius: 14px; }
+.account-cover { display: grid; place-items: center; padding: 8px 20px; border-bottom: 1px solid var(--account-line); }
+.account-cover img { display: block; width: min(100%, 460px); height: auto; }
+.account-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: clamp(14px, 3vw, 24px); }
+.account-avatar {
+    width: 72px; height: 72px; flex: 0 0 72px; border-radius: 50%; overflow: hidden;
+    display: grid; place-items: center; background: #e8eef8; color: #183760; font-size: 28px; font-weight: 750;
 }
-.fb-cover-overlay {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at top right, rgba(255,255,255,0.2), transparent 60%);
-}
-.fb-cover-badges {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-.role-badge {
-    background: rgba(255, 255, 255, 0.92);
-    color: #1e3a8a;
-    font-size: 0.72rem;
-    font-weight: 800;
-    padding: 3px 10px;
-    border-radius: 20px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-}
-.area-badge {
-    background: rgba(15, 23, 42, 0.75);
-    backdrop-filter: blur(4px);
-    color: white;
-    font-size: 0.72rem;
-    padding: 3px 10px;
-    border-radius: 20px;
-}
-
-/* Header Bar with Overlapping Avatar */
-.fb-header-bar {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-top: none;
-    border-radius: 0 0 12px 12px;
-    padding: 0 24px 20px 24px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 20px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-}
-
-.fb-header-left {
-    display: flex;
-    align-items: flex-end;
-    gap: 20px;
-    flex-wrap: wrap;
-}
-
-/* Avatar Wrap */
-.fb-avatar-wrap {
-    position: relative;
-    margin-top: -65px;
-    flex-shrink: 0;
-}
-.fb-avatar-circle {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    border: 4px solid white;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
-    background: #e2e8f0;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.fb-avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.fb-avatar-fallback {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    color: white;
-    font-size: 3rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    user-select: none;
-}
-.fb-avatar-cam-btn {
-    position: absolute;
-    bottom: 4px;
-    right: 4px;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: #0f172a;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    cursor: pointer;
-    border: 2px solid white;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-    transition: transform 0.15s ease, background 0.15s ease;
-}
-.fb-avatar-cam-btn:hover {
-    transform: scale(1.1);
-    background: #2563eb;
-}
-
-/* Name Meta */
-.fb-name-meta {
-    padding-bottom: 4px;
-}
-.fb-full-name {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: #0f172a;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.fb-verified-check {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #22c55e;
-    color: white;
-    font-size: 0.65rem;
-    font-weight: 900;
-}
-.fb-subtitle-text {
-    font-size: 0.78rem;
-    color: #64748b;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 2px;
-}
-.fb-short-bio {
-    font-size: 0.8rem;
-    color: #334155;
-    font-style: italic;
-    margin-top: 4px;
-}
-
-/* Grid Layout */
-.fb-content-grid {
-    display: grid;
-    grid-template-columns: 320px 1fr;
-    gap: 20px;
-}
-@media (max-width: 860px) {
-    .fb-content-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Info List */
-.fb-info-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-.fb-info-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    font-size: 0.78rem;
-}
-.fb-info-icon {
-    font-size: 1rem;
-    width: 24px;
-    text-align: center;
-    flex-shrink: 0;
-}
-.fb-info-label {
-    font-size: 0.68rem;
-    color: #94a3b8;
-    text-transform: uppercase;
-    font-weight: 800;
-    letter-spacing: 0.03em;
-}
-.fb-info-val {
-    color: #0f172a;
-    font-weight: 700;
-}
-
-/* Stat Box */
-.fb-stat-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 12px 8px;
-    text-align: center;
-}
-.fb-stat-num {
-    font-size: 1.3rem;
-    font-weight: 900;
-    color: #2563eb;
-    line-height: 1.1;
-}
-.fb-stat-lbl {
-    font-size: 0.68rem;
-    color: #64748b;
-    font-weight: 700;
-    margin-top: 4px;
-}
-
-/* Photo Edit Strip */
-.profile-photo-edit-strip {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 12px 16px;
-}
-.preview-circle {
-    width: 70px;
-    height: 70px;
-    border-radius: 50%;
-    border: 2px solid #cbd5e1;
-    overflow: hidden;
-    background: #e2e8f0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.preview-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.preview-fallback {
-    width: 100%;
-    height: 100%;
-    background: #2563eb;
-    color: white;
-    font-size: 1.8rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
+.account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account-name { flex: 1 1 190px; min-width: 0; overflow-wrap: anywhere; }
+.account-profile h1 { margin: 0 0 4px; font-size: clamp(1.35rem, 3vw, 1.85rem); line-height: 1.2; }
+.account-identity p { margin: 0; color: var(--account-muted); }
+.account-identity .account-bio { margin-top: 6px; white-space: pre-wrap; }
+.account-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; align-items: start; }
+.account-sidebar { display: grid; gap: 16px; min-width: 0; }
+.account-section { padding: clamp(14px, 2.4vw, 24px); }
+.account-section h2 { font-size: 1.08rem; margin: 0 0 16px; color: #17253b; }
+#edit-profile { scroll-margin-top: 20px; }
+.account-section h3 { font-size: .95rem; margin: 0; }
+.account-details, .account-stats { margin: 0; overflow-wrap: anywhere; }
+.account-details > div + div { border-top: 1px solid var(--account-line); margin-top: 10px; padding-top: 10px; }
+.account-details dt, .account-stats dt, .account-muted { color: var(--account-muted); font-size: .85rem; }
+.account-details dd, .account-stats dd { margin: 2px 0 0; }
+.account-details dd:first-of-type { font-weight: 650; }
+.account-status { text-transform: capitalize; }
+.account-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.account-stats dd { font-size: 1.35rem; font-weight: 750; }
+.account-form, .account-fields { display: grid; gap: 16px; }
+.account-photo { padding: 14px; background: #f5f7fb; border: 1px solid var(--account-line); border-radius: 10px; }
+.account-photo p { margin: 5px 0 10px; }
+.account-photo [role="status"] { margin-bottom: 0; }
+.account-photo [role="status"]:empty { display: none; }
+.account-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.account-field { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.account-field label { font-weight: 650; }
+.account-field .form-control { min-width: 0; width: 100%; box-sizing: border-box; }
+.account-field [readonly] { background: #f5f7fb; }
+.account-wide { grid-column: 1 / -1; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-footer { justify-content: flex-end; border-top: 1px solid var(--account-line); padding-top: 16px; }
+@media (max-width: 800px) { .account-columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .account-fields { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 <script>
-// Handle local image file selection with immediate FileReader preview
-function handleAvatarFileSelect(event) {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
+(() => {
+    const picker = document.getElementById('avatarFileInput');
+    const photoData = document.getElementById('profilePhotoDataInput');
+    const removeFlag = document.getElementById('removePhotoInput');
+    const avatar = document.getElementById('profileAvatar');
+    const initial = document.getElementById('profileInitial');
+    const status = document.getElementById('photoStatusText');
+    const remove = document.getElementById('removeProfilePhoto');
+    const save = document.getElementById('saveProfile');
 
-    if (!file.type.startsWith('image/')) {
-        alert('Please choose a valid image file (PNG, JPEG, WEBP).');
-        return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-        alert('Image file size must be under 2MB.');
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const base64Data = e.target.result;
-
-        // Set hidden form input
-        document.getElementById('profilePhotoDataInput').value = base64Data;
-        document.getElementById('removePhotoInput').value = '0';
-
-        // Update header preview
-        const headerImg = document.getElementById('avatarImagePreview');
-        const headerFallback = document.getElementById('avatarFallback');
-        if (headerImg) {
-            headerImg.src = base64Data;
-            headerImg.style.display = 'block';
-        }
-        if (headerFallback) {
-            headerFallback.style.display = 'none';
+    document.getElementById('chooseProfilePhoto').addEventListener('click', () => picker.click());
+    picker.addEventListener('change', () => {
+        const file = picker.files[0];
+        picker.value = '';
+        if (!file) return;
+        if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+            status.textContent = 'Choose a JPEG, PNG, WEBP or GIF image up to 2 MB.';
+            return;
         }
 
-        // Update form strip preview
-        const formImg = document.getElementById('formAvatarImg');
-        const formFallback = document.getElementById('formAvatarFallback');
-        if (formImg) {
-            formImg.src = base64Data;
-            formImg.style.display = 'block';
-        }
-        if (formFallback) {
-            formFallback.style.display = 'none';
-        }
+        const reader = new FileReader();
+        picker.disabled = remove.disabled = save.disabled = true;
+        reader.addEventListener('load', () => {
+            photoData.value = reader.result;
+            removeFlag.value = '0';
+            avatar.src = reader.result;
+            avatar.hidden = false;
+            initial.hidden = true;
+            remove.hidden = false;
+            status.textContent = 'New photo ready. Save your changes to apply it.';
+        });
+        reader.addEventListener('error', () => {
+            status.textContent = 'The photo could not be read. Please choose it again.';
+        });
+        reader.addEventListener('loadend', () => {
+            picker.disabled = remove.disabled = save.disabled = false;
+        });
+        reader.readAsDataURL(file);
+    });
 
-        const statusText = document.getElementById('photoStatusText');
-        if (statusText) {
-            statusText.textContent = '✓ New photo ready! Click "Save Profile Changes" below to apply.';
-            statusText.style.color = '#16a34a';
-            statusText.style.display = 'block';
-        }
-    };
-    reader.readAsDataURL(file);
-}
-
-function triggerRemovePhoto() {
-    if (!confirm('Are you sure you want to remove your profile photo?')) return;
-
-    document.getElementById('profilePhotoDataInput').value = '';
-    document.getElementById('removePhotoInput').value = '1';
-
-    const headerImg = document.getElementById('avatarImagePreview');
-    const headerFallback = document.getElementById('avatarFallback');
-    if (headerImg) headerImg.style.display = 'none';
-    if (headerFallback) headerFallback.style.display = 'flex';
-
-    const formImg = document.getElementById('formAvatarImg');
-    const formFallback = document.getElementById('formAvatarFallback');
-    if (formImg) formImg.style.display = 'none';
-    if (formFallback) formFallback.style.display = 'flex';
-
-    const statusText = document.getElementById('photoStatusText');
-    if (statusText) {
-        statusText.textContent = 'Photo marked for removal. Click "Save Profile Changes" below to apply.';
-        statusText.style.color = '#ef4444';
-        statusText.style.display = 'block';
-    }
-}
+    remove.addEventListener('click', () => {
+        photoData.value = '';
+        removeFlag.value = '1';
+        avatar.hidden = remove.hidden = true;
+        initial.hidden = false;
+        status.textContent = 'Photo marked for removal. Save your changes to apply it.';
+    });
+})();
 </script>
 
 <%- include('../partials/layout-bottom') %>

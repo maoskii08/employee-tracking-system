@@ -5,11 +5,20 @@ let transporter = null;
 
 function getTransporter() {
     if (!transporter) {
-        if (process.env.NODE_ENV === 'production' && process.env.SMTP_HOST) {
+        if (process.env.NODE_ENV === 'production') {
+            if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+                const error = new Error('Production email requires SMTP_HOST, SMTP_USER, and SMTP_PASS.');
+                error.code = 'SMTP_NOT_CONFIGURED';
+                throw error;
+            }
+            const port = Number(process.env.SMTP_PORT || 465);
             transporter = nodemailer.createTransport({
                 host: process.env.SMTP_HOST,
-                port: parseInt(process.env.SMTP_PORT) || 465,
-                secure: process.env.SMTP_SECURE === 'true',
+                port,
+                secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+                connectionTimeout: 10000,
+                greetingTimeout: 10000,
+                socketTimeout: 15000,
                 auth: {
                     user: process.env.SMTP_USER,
                     pass: process.env.SMTP_PASS
@@ -32,8 +41,20 @@ function getTransporter() {
     return transporter;
 }
 
+function appUrl() {
+    const configuredUrl = process.env.APP_URL;
+    if (process.env.NODE_ENV !== 'production') return (configuredUrl || 'http://localhost:3000').replace(/\/+$/, '');
+    const url = URL.canParse(configuredUrl || '') ? new URL(configuredUrl) : null;
+    if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+        const error = new Error('Production email requires a valid HTTPS APP_URL.');
+        error.code = 'INVALID_APP_URL';
+        throw error;
+    }
+    return url.href.replace(/\/+$/, '');
+}
+
 async function sendVerificationEmail(email, token) {
-    const baseUrl = process.env.APP_URL || 'http://localhost:3000';
+    const baseUrl = appUrl();
     const verifyUrl = `${baseUrl}/verify-email?token=${token}`;
     
     await getTransporter().sendMail({
@@ -62,7 +83,7 @@ async function sendVerificationEmail(email, token) {
 }
 
 async function sendPasswordResetEmail(email, token) {
-    const baseUrl = process.env.APP_URL || 'http://localhost:3000';
+    const baseUrl = appUrl();
     const resetUrl = `${baseUrl}/reset-password?token=${token}`;
     
     await getTransporter().sendMail({
@@ -91,6 +112,7 @@ async function sendPasswordResetEmail(email, token) {
 }
 
 async function sendAccountApprovedEmail(email, fullName) {
+    const loginUrl = `${appUrl()}/login`;
     await getTransporter().sendMail({
         from: process.env.SMTP_FROM || '"TAASCOR System" <noreply@taascor.com>',
         to: email,
@@ -105,7 +127,7 @@ async function sendAccountApprovedEmail(email, fullName) {
                     <p>Hello ${fullName},</p>
                     <p>Your TAASCOR coordinator account has been approved. You can now log in to the system.</p>
                     <div style="text-align: center; margin: 30px 0;">
-                        <a href="${process.env.APP_URL || 'http://localhost:3000'}/login" style="background-color: #1B2A4A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">Log In</a>
+                        <a href="${loginUrl}" style="background-color: #1B2A4A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold;">Log In</a>
                     </div>
                 </div>
             </div>

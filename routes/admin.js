@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { getDb } = require('../db/database');
 const { logAction, getAuditLogs } = require('../services/audit');
 const { sendAccountApprovedEmail } = require('../services/email');
@@ -337,7 +337,7 @@ router.post('/users/:id/toggle-status', requireAuth, requireAdmin, async (req, r
 });
 
 // GET /admin/areas (ADMIN & HR)
-router.get('/areas', requireAuth, requireAdminOrHR, async (req, res) => {
+router.get('/areas', requireAuth, requireRole('ADMIN', 'HR'), async (req, res) => {
     const db = getDb();
     const areas = (await db.prepare(`
         SELECT a.*,
@@ -354,7 +354,7 @@ router.get('/areas', requireAuth, requireAdminOrHR, async (req, res) => {
 });
 
 // POST /admin/areas
-router.post('/areas', requireAuth, requireAdminOrHR, async (req, res) => {
+router.post('/areas', requireAuth, requireRole('ADMIN', 'HR'), async (req, res) => {
     const user = req.session.user;
     const db = getDb();
     const { name, description } = req.body;
@@ -380,7 +380,7 @@ router.post('/areas', requireAuth, requireAdminOrHR, async (req, res) => {
 });
 
 // GET /admin/positions (ADMIN & HR)
-router.get('/positions', requireAuth, requireAdminOrHR, async (req, res) => {
+router.get('/positions', requireAuth, requireRole('ADMIN', 'HR'), async (req, res) => {
     const db = getDb();
     const positions = (await db.prepare(`
         SELECT p.*, (SELECT COUNT(*) FROM employees WHERE position_id = p.id AND status = 'active') as active_workers
@@ -395,7 +395,7 @@ router.get('/positions', requireAuth, requireAdminOrHR, async (req, res) => {
 });
 
 // POST /admin/positions
-router.post('/positions', requireAuth, requireAdminOrHR, async (req, res) => {
+router.post('/positions', requireAuth, requireRole('ADMIN', 'HR'), async (req, res) => {
     const user = req.session.user;
     const db = getDb();
     const { title, description } = req.body;

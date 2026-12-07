@@ -204,15 +204,32 @@ router.get('/', requireAuth, async (req, res) => {
     });
 });
 
-// GET /coordinator-attendance/breakdown/:id?
-router.get('/breakdown/:id?', requireAuth, async (req, res) => {
+async function loadBreakdownScope(req, res, next) {
     const user = req.session.user;
-    const coordinatorId = req.params.id ? parseInt(req.params.id, 10) : (user.role === 'COORDINATOR' ? user.id : null);
+    const coordinatorId = req.params.id ? Number(req.params.id) : (user.role === 'COORDINATOR' ? user.id : null);
+    if (user.role === 'COORDINATOR' && coordinatorId !== user.id) {
+        return res.status(403).render('error', { title: 'Access Denied', message: 'You can only access your own timekeeping breakdown.', code: 403 });
+    }
+    if (coordinatorId !== null && (!Number.isSafeInteger(coordinatorId) || !await getDb()
+        .prepare("SELECT id FROM users WHERE id = ? AND role = 'COORDINATOR'").get(coordinatorId))) {
+        return res.status(404).render('error', { title: 'Coordinator Not Found', message: 'Select an existing coordinator.', code: 404 });
+    }
 
+    const today = DateTime.now().setZone('Asia/Manila');
+    const dateFrom = req.query.date_from || today.set({ day: today.day <= 15 ? 1 : 16 }).toISODate();
+    const dateTo = req.query.date_to || (today.day <= 15 ? today.set({ day: 15 }) : today.endOf('month')).toISODate();
+    const dates = [dateFrom, dateTo].map(date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? DateTime.fromISO(date, { zone: 'UTC' }) : null);
+    if (!dates.every(date => date?.isValid) || dates[1] < dates[0] || dates[1].diff(dates[0], 'days').days > 366) {
+        return res.status(400).render('error', { title: 'Invalid Date Range', message: 'Select a valid date range of no more than 367 days.', code: 400 });
+    }
+    req.breakdownScope = { coordinatorId, dateFrom, dateTo };
+    next();
+}
+
+// GET /coordinator-attendance/breakdown/:id?
+router.get('/breakdown/:id?', requireAuth, loadBreakdownScope, async (req, res) => {
+    const { coordinatorId, dateFrom, dateTo } = req.breakdownScope;
     const { getCoordinatorTimekeeping } = require('../services/coordinator-timekeeping');
-
-    const dateFrom = req.query.date_from || '2026-09-16';
-    const dateTo = req.query.date_to || '2026-09-30';
 
     try {
         const breakdownData = await getCoordinatorTimekeeping(coordinatorId, dateFrom, dateTo);
@@ -231,10 +248,8 @@ router.get('/breakdown/:id?', requireAuth, async (req, res) => {
 });
 
 // GET /coordinator-attendance/breakdown/:id/export
-router.get('/breakdown/:id/export', requireAuth, async (req, res) => {
-    const coordinatorId = parseInt(req.params.id, 10);
-    const dateFrom = req.query.date_from || '2026-09-16';
-    const dateTo = req.query.date_to || '2026-09-30';
+router.get('/breakdown/:id/export', requireAuth, loadBreakdownScope, async (req, res) => {
+    const { coordinatorId, dateFrom, dateTo } = req.breakdownScope;
 
     const { getCoordinatorTimekeeping, generateExcelWorkbook } = require('../services/coordinator-timekeeping');
 

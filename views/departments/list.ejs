@@ -1,6 +1,6 @@
 <%- include('../partials/layout-top') %>
 
-<div class="page-header">
+<div class="page-header departments-header">
     <div>
         <h2>Operational Departments</h2>
         <div class="breadcrumb">
@@ -17,7 +17,7 @@
 </div>
 
 <!-- Filter Bar -->
-<form method="GET" action="/departments" class="filter-bar">
+<form method="GET" action="/departments" class="filter-bar departments-filters">
     <div class="filter-group" style="flex: 1; min-width: 200px;">
         <label for="search">Search</label>
         <div class="search-box">
@@ -63,7 +63,7 @@
 <% } %>
 
 <!-- Departments Grid -->
-<div class="departments-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; margin-bottom: 28px;">
+<div class="departments-grid">
     <% if (departments.length === 0) { %>
         <div class="card" style="grid-column: 1 / -1; padding: 48px; text-align: center;">
             <div style="font-size: 3rem; margin-bottom: 12px;">🏢</div>
@@ -75,35 +75,29 @@
         <% departments.forEach(dept => { 
             const emps = deptEmployeesMap[dept.id] || [];
         %>
-            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid var(--color-primary);">
+            <div class="card department-card">
                 <div class="card-body">
-                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px;">
+                    <div class="department-card-heading">
                         <div>
-                            <h3 style="margin: 0; font-size: 1.15rem; color: var(--color-gray-900);">
-                                🏢 <%= dept.name %>
+                            <h3>
+                                <%= dept.name %>
                             </h3>
                             <span class="text-muted text-xs" style="display: block; margin-top: 3px;">
-                                📍 <%= dept.area_name %>
+                                <%= dept.area_name %>
                             </span>
                         </div>
                         <span class="badge" style="background: rgba(37, 99, 235, 0.1); color: var(--color-primary); font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 9999px;">
-                            👥 <%= dept.employee_count %> Staff
+                            <%= dept.employee_count %> staff
                         </span>
                     </div>
 
-                    <% if (dept.description) { %>
-                        <p class="text-muted text-xs" style="margin-bottom: 12px;"><%= dept.description %></p>
+                    <% if (dept.description && dept.description.trim().toLowerCase() !== (dept.name + ' department - ' + dept.area_name).toLowerCase()) { %>
+                        <p class="text-muted text-xs department-description"><%= dept.description %></p>
                     <% } %>
 
-                    <!-- Employee Preview / List -->
-                    <div style="margin-top: 14px; border-top: 1px solid var(--color-gray-200); padding-top: 10px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                            <span class="text-xs font-semibold uppercase text-muted" style="letter-spacing: 0.05em;">Assigned Staff (<%= emps.length %>)</span>
-                            <button type="button" class="btn btn-ghost btn-xs" onclick="toggleDeptStaff('deptStaff_<%= dept.id %>')">
-                                Toggle List
-                            </button>
-                        </div>
-                        <div id="deptStaff_<%= dept.id %>" style="max-height: 160px; overflow-y: auto; display: none;">
+                    <details class="department-staff">
+                        <summary>View staff</summary>
+                        <div class="department-staff-list">
                             <% if (emps.length === 0) { %>
                                 <p class="text-muted text-xs" style="padding: 6px 0;">No staff assigned to this department yet.</p>
                             <% } else { %>
@@ -122,11 +116,11 @@
                                 </ul>
                             <% } %>
                         </div>
-                    </div>
+                    </details>
                 </div>
 
                 <!-- Footer Actions -->
-                <div class="card-footer" style="background: rgba(0,0,0,0.015); border-top: 1px solid var(--color-gray-200); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;">
+                <div class="card-footer department-card-actions">
                     <button type="button" class="btn btn-ghost btn-sm" onclick="openEditDeptModal(<%= dept.id %>, '<%= dept.name.replace(/'/g, "\\'") %>', '<%= (dept.description || '').replace(/'/g, "\\'") %>')">
                         ✏️ Rename
                     </button>
@@ -137,8 +131,6 @@
                                 🗑️ Delete
                             </button>
                         </form>
-                    <% } else { %>
-                        <span class="text-muted text-xs" title="Department cannot be deleted while employees are assigned.">Active Line</span>
                     <% } %>
                 </div>
             </div>
@@ -294,11 +286,7 @@
 </div>
 
 <script>
-function toggleDeptStaff(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.style.display = el.style.display === 'none' ? 'block' : 'none';
-}
+
 
 function openAddDeptModal() {
     document.getElementById('addDeptModal').style.display = 'flex';

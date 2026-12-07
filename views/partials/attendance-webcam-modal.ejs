@@ -586,11 +586,11 @@ async function startWebcamCamera() {
     }
 
     const profiles = [
-        { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+        { facingMode: { ideal: 'user' }, width: { ideal: 480, max: 640 }, height: { ideal: 360, max: 480 }, frameRate: { ideal: 20, max: 24 } },
         true
     ];
     let cameraError;
-    for (const profile of profiles) {
+    for (const [index, profile] of profiles.entries()) {
         try {
             const stream = await requestCamera(profile);
             if (revision !== cameraRevision) {
@@ -604,24 +604,38 @@ async function startWebcamCamera() {
             video.srcObject = stream;
             await waitForCameraFrame(video, track);
             if (revision !== cameraRevision) return;
+            const isCurrent = () => revision === cameraRevision && activeWebcamStream === stream;
+            const updatePreviewStatus = () => {
+                if (!isCurrent()) return;
+                capture.disabled = track.muted;
+                retry.hidden = !track.muted;
+                status.className = track.muted ? 'camera-status' : 'camera-status success';
+                status.textContent = track.muted
+                    ? 'Camera feed paused. It will resume when available, or you can retry.'
+                    : 'Camera ready. Align your face and tap Capture.';
+            };
+            track.addEventListener('mute', updatePreviewStatus);
+            track.addEventListener('unmute', updatePreviewStatus);
             track.addEventListener('ended', () => {
-                if (revision !== cameraRevision || activeWebcamStream !== stream) return;
+                if (!isCurrent()) return;
                 stopWebcamCamera();
-                if (capture.disabled) return;
                 capture.disabled = true;
                 status.className = 'camera-status error';
                 status.textContent = 'The camera disconnected. Reconnect it and retry.';
                 retry.hidden = false;
             }, { once: true });
-            status.className = 'camera-status success';
-            status.textContent = 'Camera ready. Align your face and tap Capture.';
-            capture.disabled = false;
+            updatePreviewStatus();
             return;
         } catch (error) {
             if (revision !== cameraRevision) return;
             stopWebcamCamera();
             cameraError = error.name;
             if (['NotAllowedError', 'SecurityError', 'TimeoutError'].includes(cameraError)) break;
+            if (index === 0 && ['NotReadableError', 'AbortError'].includes(cameraError)) {
+                status.textContent = 'Waiting for the camera to become available…';
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                if (revision !== cameraRevision) return;
+            }
         }
     }
 
@@ -629,7 +643,8 @@ async function startWebcamCamera() {
         NotAllowedError: 'Camera access was blocked. Allow Camera in this site’s browser settings and in Windows privacy settings, then retry.',
         SecurityError: 'Camera access is disabled by the browser or device. Enable access and retry.',
         NotFoundError: 'No camera was found. Connect or enable your webcam, then retry.',
-        NotReadableError: 'The camera could not start. Close other apps or tabs using it and check the webcam privacy switch, then retry.',
+        NotReadableError: 'The browser found your camera but could not start it. Close other camera apps or tabs, check the privacy switch, then retry.',
+        AbortError: 'The camera stopped while starting. Close other camera apps or tabs and retry.',
         TimeoutError: 'Camera access timed out. Check for a permission prompt near the address bar, then retry.'
     };
     status.className = 'camera-status error';
@@ -651,7 +666,8 @@ async function capturePhoto() {
     const canvas = document.getElementById('cameraCanvas');
 
     const captureBtn = document.getElementById('captureBtn');
-    if (!video?.videoWidth || !activeWebcamStream || captureBtn.disabled) return;
+    if (!video?.videoWidth || !activeWebcamStream || captureBtn.disabled ||
+        video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || activeWebcamStream.getVideoTracks()[0]?.muted) return;
 
     captureBtn.disabled = true;
     const revision = ++captureRevision;
@@ -674,19 +690,24 @@ async function capturePhoto() {
     ctx.drawImage(video, -w, 0, w, h);
     ctx.restore();
 
-    const location = await readCaptureLocation(capturedAt);
-    if (revision !== captureRevision) return;
-    capturedLocation = location;
-    drawTaascorWatermark(ctx, w, h, capturedAt, capturedLocation);
-
-    activeCapturedDataUri = canvas.toDataURL('image/jpeg', 0.85);
-
-    document.getElementById('capturedPhotoPreview').src = activeCapturedDataUri;
+    const preview = document.getElementById('capturedPhotoPreview');
+    const submit = document.getElementById('submitPunchBtn');
+    submit.disabled = true;
+    preview.src = canvas.toDataURL('image/jpeg', 0.8);
     document.getElementById('capturedPhotoWrap').style.display = 'block';
     document.getElementById('cameraPreviewWrap').style.display = 'none';
 
     document.getElementById('captureStepWrap').style.display = 'none';
     document.getElementById('confirmRow').style.display = 'flex';
+    stopWebcamCamera();
+
+    const location = await readCaptureLocation(capturedAt);
+    if (revision !== captureRevision) return;
+    capturedLocation = location;
+    drawTaascorWatermark(ctx, w, h, capturedAt, capturedLocation);
+    activeCapturedDataUri = canvas.toDataURL('image/jpeg', 0.85);
+    preview.src = activeCapturedDataUri;
+    submit.disabled = false;
 
     statusEl.className = location ? 'camera-status success' : 'camera-status';
     statusEl.textContent = location
@@ -699,13 +720,7 @@ function retakePhoto() {
     capturedLocation = null;
     activeCapturedDataUri = null;
     resetWebcamToCapture();
-    if (!activeWebcamStream) {
-        startWebcamCamera();
-    } else {
-        const statusEl = document.getElementById('cameraStatus');
-        statusEl.className = 'camera-status success';
-        statusEl.innerHTML = '<span>🎥</span><span>Live Camera Active — Align face within guide and tap Capture</span>';
-    }
+    startWebcamCamera();
 }
 
 function resetWebcamToCapture() {

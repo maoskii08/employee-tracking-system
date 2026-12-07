@@ -1,4 +1,5 @@
 const express = require('express');
+const ExcelJS = require('exceljs');
 const { getDb } = require('../db/database');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { validDate } = require('../services/employee-status');
@@ -71,10 +72,33 @@ router.use((req, res, next) => {
     next();
 });
 
-router.get('/', async (req, res) => {
-    const { title, sql, params, idColumn } = roster(req);
+async function rosterRows({ sql, params, idColumn }) {
     const records = await getDb().prepare(`${sql} ORDER BY full_name, ${idColumn}`).all(...params);
-    res.render('masterlist/index', { title, columns, rows: records.map(fieldValues) });
+    return records.map(fieldValues);
+}
+
+router.get('/', async (req, res) => {
+    const scope = roster(req);
+    res.render('masterlist/index', { title: scope.title, columns, rows: await rosterRows(scope), canExport: scope.employees });
+});
+
+router.get('/export', requireRole('COORDINATOR'), async (req, res) => {
+    const scope = roster(req);
+    const rows = await rosterRows(scope);
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet(scope.title, { views: [{ state: 'frozen', ySplit: 1 }] });
+    sheet.columns = columns.map(([header, key]) => ({
+        header, key, width: Math.max(18, header.length + 3)
+    }));
+    sheet.getRow(1).font = { bold: true };
+    sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };
+    for (const row of rows) {
+        sheet.addRow(columns.map(([, key]) => row[key] == null ? '' : String(row[key])));
+    }
+
+    const data = await workbook.xlsx.writeBuffer();
+    res.attachment('employee-masterlist.xlsx');
+    res.send(Buffer.from(data));
 });
 
 router.route('/:id/edit')

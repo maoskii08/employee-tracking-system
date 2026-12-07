@@ -1,112 +1,138 @@
 <%- include('../partials/layout-top') %>
+<%
+    const date = DateTime.fromISO(targetDate, { zone: 'Asia/Manila' });
+    const filters = (selectedAreaId ? '&area_id=' + selectedAreaId : '') + (departmentId ? '&department_id=' + departmentId : '');
+    const hasGaps = employees.some(employee => weekDates.some(day => day >= todayStr && !scheduleMap[employee.id]?.[day]));
+%>
 
-<div class="page-header">
-    <div>
-        <h2>Employee Work Schedules</h2>
-        <div class="breadcrumb">
-            <span>Weekly Schedule Matrix</span>
+<section class="schedule-board" aria-labelledby="schedule-title">
+    <header class="schedule-toolbar">
+        <div>
+            <h2 id="schedule-title">Work schedules</h2>
+            <p><%= formatDate(weekDates[0]) %> – <%= formatDate(weekDates[6]) %></p>
         </div>
-    </div>
-    <div>
-        <a href="/schedules/new" class="btn btn-primary">📅 Assign Schedules</a>
-    </div>
-</div>
-
-<!-- Week Navigation & Area Filter -->
-<div class="filter-bar" style="justify-content: space-between;">
-    <div style="display: flex; align-items: center; gap: 10px;">
-        <% 
-            const curDt = DateTime.fromISO(targetDate, { zone: 'Asia/Manila' });
-            const prevWeek = curDt.minus({ weeks: 1 }).toFormat('yyyy-MM-dd');
-            const nextWeek = curDt.plus({ weeks: 1 }).toFormat('yyyy-MM-dd');
-            const todayStr = DateTime.now().setZone('Asia/Manila').toFormat('yyyy-MM-dd');
-        %>
-        <a href="/schedules?date=<%= prevWeek %><%= selectedAreaId ? '&area_id=' + selectedAreaId : '' %>" class="btn btn-outline btn-sm">◀ Prev Week</a>
-        <a href="/schedules?date=<%= todayStr %><%= selectedAreaId ? '&area_id=' + selectedAreaId : '' %>" class="btn btn-outline btn-sm">Current Week</a>
-        <a href="/schedules?date=<%= nextWeek %><%= selectedAreaId ? '&area_id=' + selectedAreaId : '' %>" class="btn btn-outline btn-sm">Next Week ▶</a>
-        <span style="font-weight: 600; font-size: 0.9rem; margin-left: 8px;">
-            <%= formatDate(weekDates[0]) %> – <%= formatDate(weekDates[6]) %>
-        </span>
-    </div>
-
-    <form method="GET" action="/schedules" style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <input type="hidden" name="date" value="<%= targetDate %>">
-        <% if (areas.length > 0) { %>
-            <select name="area_id" class="form-control" onchange="this.form.submit()" style="min-width: 160px;">
-                <option value="">All Warehouses</option>
-                <% areas.forEach(a => { %>
-                    <option value="<%= a.id %>" <%= selectedAreaId === a.id ? 'selected' : '' %>><%= a.name %></option>
-                <% }) %>
-            </select>
-        <% } %>
-        <% if (typeof departments !== 'undefined' && departments.length > 0) { %>
-            <select name="department_id" class="form-control" onchange="this.form.submit()" style="min-width: 160px;">
-                <option value="">All Departments</option>
-                <% departments.forEach(d => { %>
-                    <option value="<%= d.id %>" <%= (typeof departmentId !== 'undefined' && departmentId === d.id) ? 'selected' : '' %>><%= d.name %></option>
-                <% }) %>
-            </select>
-        <% } %>
-    </form>
-</div>
-
-<!-- Schedule Table -->
-<div class="card">
-    <div class="card-body" style="padding: 0;">
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th style="min-width: 180px;">Employee</th>
-                        <% weekDates.forEach(d => { 
-                            const dayName = DateTime.fromISO(d, { zone: 'Asia/Manila' }).toFormat('ccc dd');
-                            const isToday = d === todayStr;
-                        %>
-                            <th class="text-center" style="<%= isToday ? 'background: #EEF2FF; color: var(--color-primary); font-weight: 700;' : '' %>">
-                                <%= dayName %>
-                            </th>
-                        <% }) %>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% if (employees.length === 0) { %>
-                        <tr>
-                            <td colspan="8" class="text-center" style="padding: 32px;">No active employees found in this view.</td>
-                        </tr>
-                    <% } else { %>
-                        <% employees.forEach(e => { %>
-                            <tr>
-                                <td>
-                                    <strong><%= e.full_name %></strong><br>
-                                    <span class="text-muted text-xs">
-                                        <%= e.position_title || 'Worker' %>
-                                        <% if (e.dept_name) { %> • <strong style="color: var(--color-primary);"><%= e.dept_name %></strong><% } %>
-                                        • <%= e.area_name %>
-                                    </span>
-                                </td>
-                                <% weekDates.forEach(d => { 
-                                    const sched = (scheduleMap[e.id] && scheduleMap[e.id][d]) ? scheduleMap[e.id][d] : null;
-                                    const isToday = d === todayStr;
-                                %>
-                                    <td class="text-center" style="<%= isToday ? 'background: rgba(37,99,235,0.03);' : '' %>">
-                                        <% if (!sched) { %>
-                                            <span class="text-muted text-xs">—</span>
-                                        <% } else if (sched.is_rest_day) { %>
-                                            <span class="badge badge-secondary" style="font-size: 0.7rem;">REST</span>
-                                        <% } else { %>
-                                            <div style="font-size: 0.78rem; font-weight: 600; color: var(--color-primary-dark);">
-                                                <%= sched.shift_start %> - <%= sched.shift_end %>
-                                            </div>
-                                        <% } %>
-                                    </td>
-                                <% }) %>
-                            </tr>
-                        <% }) %>
+        <nav class="schedule-controls" aria-label="Schedule week">
+            <a class="btn btn-outline btn-sm" aria-label="Previous week" href="/schedules?date=<%= date.minus({ weeks: 1 }).toISODate() + filters %>">‹</a>
+            <a class="btn btn-outline btn-sm" href="/schedules?date=<%= todayStr + filters %>">Today</a>
+            <a class="btn btn-outline btn-sm" aria-label="Next week" href="/schedules?date=<%= date.plus({ weeks: 1 }).toISODate() + filters %>">›</a>
+        </nav>
+        <form method="GET" action="/schedules" class="schedule-controls">
+            <input type="hidden" name="date" value="<%= targetDate %>">
+            <% if (areas.length) { %>
+                <select name="area_id" class="form-control" aria-label="Warehouse" onchange="this.form.elements.department_id?.remove(); this.form.submit()">
+                    <option value="">All warehouses</option>
+                    <% for (const area of areas) { %>
+                        <option value="<%= area.id %>" <%= selectedAreaId === area.id ? 'selected' : '' %>><%= area.name %></option>
                     <% } %>
-                </tbody>
-            </table>
-        </div>
+                </select>
+            <% } %>
+            <% if (departments.length) { %>
+                <select name="department_id" class="form-control" aria-label="Department" onchange="this.form.submit()">
+                    <option value="">All departments</option>
+                    <% for (const department of departments) { %>
+                        <option value="<%= department.id %>" <%= departmentId === department.id ? 'selected' : '' %>><%= department.name %></option>
+                    <% } %>
+                </select>
+            <% } %>
+            <noscript><button class="btn btn-outline btn-sm">Apply filters</button></noscript>
+        </form>
+    </header>
+
+    <div class="schedule-meta">
+        <p id="schedule-auto-status" role="status">Auto-fill uses last week’s shifts and rest days for open slots.</p>
+        <a href="/schedules/new?date=<%= targetDate + filters %>">Edit shifts</a>
     </div>
-</div>
+
+    <div class="schedule-scroll" role="region" aria-label="Weekly schedule grid" tabindex="0">
+        <table class="schedule-grid">
+            <thead>
+                <tr>
+                    <th scope="col">Employee</th>
+                    <% for (const day of weekDates) { %>
+                        <th scope="col" class="<%= day === todayStr ? 'schedule-today' : '' %>" <%- day === todayStr ? 'aria-current="date"' : '' %>><%= DateTime.fromISO(day).toFormat('ccc dd') %></th>
+                    <% } %>
+                </tr>
+            </thead>
+            <tbody>
+                <% for (const employee of employees) { %>
+                    <tr>
+                        <th scope="row">
+                            <span class="schedule-name"><%= employee.full_name %></span>
+                            <small><%= [employee.position_title, employee.dept_name, employee.area_name].filter(Boolean).join(' · ') %></small>
+                        </th>
+                        <% for (const day of weekDates) {
+                            const shift = scheduleMap[employee.id]?.[day];
+                        %>
+                            <td class="<%= day === todayStr ? 'schedule-today' : '' %>">
+                                <% if (!shift) { %>
+                                    <span class="schedule-muted" aria-label="Unscheduled">—</span>
+                                <% } else if (shift.is_rest_day) { %>
+                                    <span class="schedule-rest">Rest</span>
+                                <% } else { %>
+                                    <span class="schedule-shift"><%= String(shift.shift_start || '').replace(/^(\d{2}:\d{2}):00$/, '$1') %>–<%= String(shift.shift_end || '').replace(/^(\d{2}:\d{2}):00$/, '$1') %></span>
+                                <% } %>
+                            </td>
+                        <% } %>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+        <% if (!employees.length) { %><p class="schedule-empty">No active employees for these filters.</p><% } %>
+    </div>
+    <% if (hasGaps) { %>
+        <input type="hidden" id="schedule-auto" data-date="<%= targetDate %>" data-area="<%= selectedAreaId || '' %>" data-department="<%= departmentId || '' %>" data-csrf="<%= csrfToken %>">
+    <% } %>
+</section>
+
+<style>
+.schedule-board { min-width: 0; border: 1px solid #dce4ee; border-radius: 12px; background: #fff; color: #17263e; }
+.schedule-toolbar, .schedule-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; }
+.schedule-toolbar h2 { font-size: 1.18rem; margin: 0; }
+.schedule-toolbar p, .schedule-meta p { margin: 0; color: #475569; font-size: .8rem; }
+.schedule-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.schedule-toolbar form { margin-left: auto; }
+.schedule-controls select { width: auto; max-width: 100%; font-size: .82rem; }
+.schedule-meta { justify-content: space-between; border-top: 1px solid #edf1f6; font-size: .82rem; }
+.schedule-meta a { text-decoration: underline; }
+.schedule-scroll { max-width: 100%; overflow: auto; border-radius: 0 0 12px 12px; }
+.schedule-grid { width: 100%; min-width: 690px; border-spacing: 0; font-size: .83rem; }
+.schedule-grid th, .schedule-grid td { padding: 6px 8px; border-top: 1px solid #e7edf5; text-align: center; }
+.schedule-grid thead th { background: #f5f7fb; white-space: nowrap; }
+.schedule-grid th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; width: 24%; background: #fff; }
+.schedule-grid thead th:first-child { background: #f5f7fb; }
+.schedule-grid .schedule-today { background: #eef3ff; color: #233f8a; }
+.schedule-name, .schedule-grid small { display: block; overflow-wrap: anywhere; }
+.schedule-grid small, .schedule-muted { color: #475569; }
+.schedule-grid small { font-size: .72rem; font-weight: 400; }
+.schedule-shift { white-space: nowrap; color: #1f4188; font-weight: 650; }
+.schedule-rest { color: #425168; background: #edf1f6; border-radius: 4px; padding: 2px 5px; }
+.schedule-empty { margin: 0; padding: 16px 12px; }
+@media (max-width: 640px) {
+    .schedule-toolbar form { margin-left: 0; flex-basis: 100%; }
+    .schedule-grid th:first-child { width: 140px; min-width: 140px; }
+}
+</style>
+
+<script>
+(async () => {
+    const config = document.getElementById('schedule-auto');
+    if (!config) return;
+
+    const status = document.getElementById('schedule-auto-status');
+    const { date, area, department, csrf } = config.dataset;
+    try {
+        const response = await fetch('/schedules/auto', {
+            method: 'POST',
+            headers: { 'X-CSRF-Token': csrf },
+            body: new URLSearchParams({ date, area_id: area, department_id: department })
+        });
+        if (!response.ok) throw new Error('Auto-fill failed');
+        const { filled } = await response.json();
+        if (filled > 0) window.location.reload();
+    } catch {
+        status.textContent = 'Auto-fill is temporarily unavailable. Reload the page to retry.';
+    }
+})();
+</script>
 
 <%- include('../partials/layout-bottom') %>

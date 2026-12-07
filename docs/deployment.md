@@ -7,7 +7,7 @@ This application uses Node.js, Express, EJS, and MySQL. Login sessions are store
 - Hostinger Business Web Hosting or a Cloud plan with Node.js Web Apps enabled, or a VPS.
 - Node.js 22 or 24, MySQL 8.0.16+ or MariaDB 10.4+.
 - A database and database user created in hPanel. Use the exact database hostname, name, username, and password shown by Hostinger.
-- HTTPS for production cookies and an SMTP mailbox for verification and password-reset emails.
+- HTTPS for production cookies and browser camera access. Configure an SMTP mailbox for approval and password-reset emails.
 
 Official deployment instructions: https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/
 
@@ -15,13 +15,13 @@ Official deployment instructions: https://www.hostinger.com/support/how-to-deplo
 
 Copy .env.example to .env for local commands, or set the values in the hosting panel:
 
-- DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
+- DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD. For Hostinger-managed MySQL on the same hosting account, Hostinger documents `127.0.0.1` for DB_HOST. Use the provider's hostname for an external database.
 - DB_CONNECTION_LIMIT (default 5; respect your hosting account limits)
 - DB_SSL=true only when the database endpoint supports/requires TLS. DB_SSL_CA can point to the provider CA file. Certificate validation remains enabled.
 - SESSION_SECRET: generate a random value with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 - ADMIN_EMAIL and a unique ADMIN_PASSWORD of at least 12 characters. These are used only when no administrator exists.
 - NODE_ENV=production, APP_URL=https://your-domain, TZ=Asia/Manila
-- SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM
+- SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM. Use the production HTTPS site as APP_URL. Without SMTP, password reset by email is unavailable.
 
 Never commit .env or database backups. Keep SESSION_SECRET unchanged across deployments to preserve logins.
 
@@ -56,12 +56,12 @@ Keep the original SQLite file locally until the migrated records have been check
 ## Deploy from GitHub
 
 1. In Hostinger, add a Node.js Web App and connect the employee-tracking-system repository.
-2. Choose the branch containing this MySQL application and the Express framework.
+2. Select the `main` branch, repository root, and Express framework.
 3. Select Node.js 22 or 24. Set entry file to server.js and start command to npm start.
-4. Install dependencies with npm ci --omit=dev. EJS and static assets need no frontend compilation or dist directory.
+4. Select npm as the package manager. The locked production install is `npm ci --omit=dev`. EJS and static assets need no build command or output directory.
 5. Set the environment variables above. Hostinger may supply PORT; let the application use it.
 6. Deploy, connect the domain, and enable HTTPS.
-7. Check /health, log in, verify attendance and reports, and test an email verification or password-reset message.
+7. Check `/health`, log in over HTTPS, verify attendance and reports, and test a password-reset message using an account you control. Test the coordinator camera on the deployed HTTPS domain.
 8. Redeploy once and verify the same login still works and attendance remains present.
 
 Do not use npm run seed on production. It creates demo records and accounts and is disabled under NODE_ENV=production.

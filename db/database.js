@@ -114,6 +114,10 @@ async function initializeDb() {
         for (const statement of schema.split(';').map(sql => sql.trim()).filter(Boolean)) {
             await connection.query(statement);
         }
+        const [hireDateColumns] = await connection.query("SHOW COLUMNS FROM users WHERE Field = 'date_hired'");
+        if (!hireDateColumns.length) {
+            await connection.query('ALTER TABLE users ADD COLUMN date_hired DATE');
+        }
         const [columns] = await connection.query('SHOW COLUMNS FROM coordinator_attendance');
         const existing = new Set(columns.map(column => column.Field));
         const cameraColumns = schema.matchAll(/^    (time_(?:in|out)_(?:photo|lat|lng|accuracy|location)) ([^,]+),$/gm);

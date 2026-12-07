@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { requireArea, validateAreaAccess } = require('../middleware/area-guard');
 const { getDb } = require('../db/database');
 const { DateTime } = require('luxon');
@@ -11,6 +11,17 @@ const { logAction } = require('../services/audit');
 router.get('/', requireAuth, requireArea, async (req, res) => {
     const user = req.session.user;
     const db = getDb();
+    if (user.role === 'HEAD_HR') {
+        const staff = await db.prepare(`
+            SELECT full_name, email, role, status
+            FROM users
+            WHERE role IN ('HR', 'COORDINATOR')
+            ORDER BY full_name, id
+        `).all();
+
+        return res.render('employees/staff-list', { title: 'Employees', staff });
+    }
+
     const tab = req.query.tab === 'inactive' ? 'inactive' : 'active';
     const search = req.query.search ? req.query.search.trim() : '';
     const positionId = req.query.position_id ? parseInt(req.query.position_id) : null;
@@ -92,6 +103,8 @@ router.get('/', requireAuth, requireArea, async (req, res) => {
         areas
     });
 });
+
+router.use(requireRole('ADMIN', 'HR', 'COORDINATOR'));
 
 // GET /employees/new
 router.get('/new', requireAuth, async (req, res) => {

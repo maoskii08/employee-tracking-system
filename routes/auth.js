@@ -268,7 +268,11 @@ router.post('/forgot-password', async (req, res) => {
         const token = crypto.randomBytes(32).toString('hex');
         const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
         await db.prepare('INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES (?, ?, ?)').run(user.id, token, expiresAt);
-        await sendPasswordResetEmail(user.email, token);
+        try {
+            await sendPasswordResetEmail(user.email, token);
+        } catch (error) {
+            console.error('Password reset email failed:', error.code || 'EMAIL_ERROR');
+        }
     }
 
     req.flash('success', 'If the account is eligible, a password reset link will be sent by email.');
@@ -376,7 +380,7 @@ router.get('/profile', async (req, res) => {
 
     const db = getDb();
     const profile = (await db.prepare(`
-        SELECT id, email, full_name, role, status, profile_photo, cover_photo, phone, bio, created_at, last_login_at 
+        SELECT id, email, full_name, role, status, profile_photo, phone, bio, date_hired, created_at, last_login_at
         FROM users 
         WHERE id = ?
     `).get(req.session.user.id));
@@ -427,12 +431,21 @@ router.get('/profile', async (req, res) => {
 router.post('/profile', async (req, res) => {
     if (!req.session.user) return res.redirect('/login');
 
-    const { full_name, phone, bio, profile_photo_data, remove_photo } = req.body;
+    const { full_name, phone, bio, date_hired, profile_photo_data, remove_photo } = req.body;
     const db = getDb();
 
-    if (!full_name || !full_name.trim()) {
+    if (typeof full_name !== 'string' || !full_name.trim()) {
         req.flash('error', 'Full Name cannot be blank.');
         return res.redirect('/profile');
+    }
+
+    if (date_hired !== undefined && date_hired !== '') {
+        const hasDateFormat = typeof date_hired === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(date_hired);
+        const parsed = hasDateFormat ? new Date(`${date_hired}T00:00:00Z`) : null;
+        if (!parsed || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date_hired) {
+            req.flash('error', 'Enter a valid hire date.');
+            return res.redirect('/profile');
+        }
     }
 
     let newPhotoPath = undefined;
@@ -450,19 +463,20 @@ router.post('/profile', async (req, res) => {
     }
 
     try {
+        await db.prepare(`
+            UPDATE users
+            SET full_name = ?, phone = ?, bio = ?,
+                date_hired = CASE WHEN ? THEN ? ELSE date_hired END,
+                profile_photo = CASE WHEN ? THEN ? ELSE profile_photo END,
+                updated_at = UTC_TIMESTAMP()
+            WHERE id = ?
+        `).run(
+            full_name.trim(), (phone || '').trim(), (bio || '').trim(),
+            date_hired !== undefined, date_hired || null,
+            newPhotoPath !== undefined, newPhotoPath ?? null, req.session.user.id
+        );
         if (newPhotoPath !== undefined) {
-            (await db.prepare(`
-                UPDATE users 
-                SET full_name = ?, phone = ?, bio = ?, profile_photo = ?, updated_at = UTC_TIMESTAMP()
-                WHERE id = ?
-            `).run(full_name.trim(), (phone || '').trim(), (bio || '').trim(), newPhotoPath, req.session.user.id));
             req.session.user.profile_photo = newPhotoPath;
-        } else {
-            (await db.prepare(`
-                UPDATE users 
-                SET full_name = ?, phone = ?, bio = ?, updated_at = UTC_TIMESTAMP()
-                WHERE id = ?
-            `).run(full_name.trim(), (phone || '').trim(), (bio || '').trim(), req.session.user.id));
         }
 
         req.session.user.full_name = full_name.trim();

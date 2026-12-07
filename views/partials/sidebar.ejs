@@ -13,10 +13,10 @@
             <img src="/images/taascor-official-logo.png" width="80" height="72" decoding="async" alt="">
             <span>TAASCOR ETS</span>
         </a>
-        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14 M5 12h14 M5 18h14"/></svg>
-        </button>
     </div>
+    <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l-6 6 6 6M7 12h13"/></svg>
+    </button>
 
     <nav class="sidebar-nav">
         <div class="nav-section">
@@ -51,18 +51,20 @@
                 </a>
             <% } %>
 
-            <a href="/departments" class="nav-item <%= currentPath.startsWith('/departments') ? 'active' : '' %> <%= isGlowing('/departments') ? 'nav-item-glowing' : '' %>" data-glow-path="/departments">
-                <span class="nav-icon"><%- include('outline-icon', {icon:'building'}) %></span>
-                <span>Departments</span>
-                <% if (isGlowing('/departments')) { %>
-                    <span class="nav-glow-badge" title="<%= glowCount('/departments') %> notification(s)">
-                        <span class="nav-glow-dot"></span>
-                        <span class="nav-glow-count"><%= glowCount('/departments') %></span>
-                    </span>
-                <% } %>
-            </a>
+            <% if (user.role !== 'HEAD_HR') { %>
+                <a href="/departments" class="nav-item <%= currentPath.startsWith('/departments') ? 'active' : '' %> <%= isGlowing('/departments') ? 'nav-item-glowing' : '' %>" data-glow-path="/departments">
+                    <span class="nav-icon"><%- include('outline-icon', {icon:'building'}) %></span>
+                    <span>Departments</span>
+                    <% if (isGlowing('/departments')) { %>
+                        <span class="nav-glow-badge" title="<%= glowCount('/departments') %> notification(s)">
+                            <span class="nav-glow-dot"></span>
+                            <span class="nav-glow-count"><%= glowCount('/departments') %></span>
+                        </span>
+                    <% } %>
+                </a>
+            <% } %>
 
-            <% if (user.role !== 'ADMIN') { %>
+            <% if (['HR', 'COORDINATOR'].includes(user.role)) { %>
                 <a href="/attendance" class="nav-item <%= currentPath === '/attendance' ? 'active' : '' %> <%= isGlowing('/attendance') ? 'nav-item-glowing' : '' %>" data-glow-path="/attendance">
                     <span class="nav-icon"><%- include('outline-icon', {icon:'calendar'}) %></span>
                     <span>Attendance</span>
@@ -187,7 +189,7 @@
 
             
                 <a href="/reports/coordinator" class="nav-item <%= currentPath.startsWith('/reports/coordinator') ? 'active' : '' %>">
-                    <span class="nav-icon">📋</span>
+                    <span class="nav-icon"><%- include('outline-icon', {icon:'clipboard'}) %></span>
                     <span>Forum Report</span>
                 </a>
             <% } %>
@@ -202,26 +204,28 @@
                         </span>
                     <% } %>
                 </a>
-                <a href="/admin/areas" class="nav-item <%= currentPath.startsWith('/admin/areas') ? 'active' : '' %> <%= isGlowing('/admin/areas') ? 'nav-item-glowing' : '' %>" data-glow-path="/admin/areas">
-                    <span class="nav-icon"><%- include('outline-icon', {icon:'building'}) %></span>
-                    <span>Warehouses / Areas</span>
-                    <% if (isGlowing('/admin/areas')) { %>
-                        <span class="nav-glow-badge" title="<%= glowCount('/admin/areas') %> alert(s)">
-                            <span class="nav-glow-dot"></span>
-                            <span class="nav-glow-count"><%= glowCount('/admin/areas') %></span>
-                        </span>
-                    <% } %>
-                </a>
-                <a href="/admin/positions" class="nav-item <%= currentPath.startsWith('/admin/positions') ? 'active' : '' %> <%= isGlowing('/admin/positions') ? 'nav-item-glowing' : '' %>" data-glow-path="/admin/positions">
-                    <span class="nav-icon"><%- include('outline-icon', {icon:'briefcase'}) %></span>
-                    <span>Positions</span>
-                    <% if (isGlowing('/admin/positions')) { %>
-                        <span class="nav-glow-badge" title="<%= glowCount('/admin/positions') %> alert(s)">
-                            <span class="nav-glow-dot"></span>
-                            <span class="nav-glow-count"><%= glowCount('/admin/positions') %></span>
-                        </span>
-                    <% } %>
-                </a>
+                <% if (user.role !== 'HEAD_HR') { %>
+                    <a href="/admin/areas" class="nav-item <%= currentPath.startsWith('/admin/areas') ? 'active' : '' %> <%= isGlowing('/admin/areas') ? 'nav-item-glowing' : '' %>" data-glow-path="/admin/areas">
+                        <span class="nav-icon"><%- include('outline-icon', {icon:'building'}) %></span>
+                        <span>Warehouses / Areas</span>
+                        <% if (isGlowing('/admin/areas')) { %>
+                            <span class="nav-glow-badge" title="<%= glowCount('/admin/areas') %> alert(s)">
+                                <span class="nav-glow-dot"></span>
+                                <span class="nav-glow-count"><%= glowCount('/admin/areas') %></span>
+                            </span>
+                        <% } %>
+                    </a>
+                    <a href="/admin/positions" class="nav-item <%= currentPath.startsWith('/admin/positions') ? 'active' : '' %> <%= isGlowing('/admin/positions') ? 'nav-item-glowing' : '' %>" data-glow-path="/admin/positions">
+                        <span class="nav-icon"><%- include('outline-icon', {icon:'briefcase'}) %></span>
+                        <span>Positions</span>
+                        <% if (isGlowing('/admin/positions')) { %>
+                            <span class="nav-glow-badge" title="<%= glowCount('/admin/positions') %> alert(s)">
+                                <span class="nav-glow-dot"></span>
+                                <span class="nav-glow-count"><%= glowCount('/admin/positions') %></span>
+                            </span>
+                        <% } %>
+                    </a>
+                <% } %>
             <% } %>
 
             <% if (user && user.role === 'ADMIN') { %>

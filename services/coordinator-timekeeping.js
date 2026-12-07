@@ -5,7 +5,9 @@ const ExcelJS = require('exceljs');
 const { DateTime } = require('luxon');
 const { getDb } = require('../db/database');
 
-const EXCEL_PATH = path.join(__dirname, '../node_modules/xlsx/COOR TIMEKEEPING SEPT 16-30 ,2026.xlsx');
+const EXCEL_PATH = process.env.NODE_ENV === 'production'
+    ? null
+    : path.join(__dirname, '../node_modules/xlsx/COOR TIMEKEEPING SEPT 16-30 ,2026.xlsx');
 
 let cachedMaster = null;
 
@@ -14,9 +16,9 @@ let cachedMaster = null;
  */
 function loadMasterExcel() {
     if (cachedMaster) return cachedMaster;
-    if (!fs.existsSync(EXCEL_PATH)) {
-        console.warn('Master timekeeping Excel not found at:', EXCEL_PATH);
-        return { coordinators: [], bankAccounts: {}, summary: [] };
+    if (!EXCEL_PATH || !fs.existsSync(EXCEL_PATH)) {
+        cachedMaster = { coordinators: [], bankAccounts: {}, summary: [] };
+        return cachedMaster;
     }
 
     try {
@@ -245,15 +247,10 @@ async function getCoordinatorTimekeeping(coordinatorId, cutoffStart, cutoffEnd) 
 
     // 3. Find matching reference in Excel master (by name or partial name)
     const upperName = coorName.toUpperCase();
-    let excelMatch = master.coordinators.find(c => {
+    const excelMatch = master.coordinators.find(c => {
         const cUp = c.name.toUpperCase();
         return cUp.includes(upperName) || upperName.includes(cUp.split('(')[0].trim());
     });
-
-    // If no direct name match, check if there is an area match or use first sample
-    if (!excelMatch && master.coordinators.length > 0) {
-        excelMatch = master.coordinators.find(c => c.name.toUpperCase().includes('PHIXC')) || master.coordinators[1];
-    }
 
     // 4. Find bank accounts
     let bankInfo = { gcash: '—', gotyme: '—', metrobank: 'ATM', securityBank: '—' };

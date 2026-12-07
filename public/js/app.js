@@ -7,6 +7,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const sidebarOverlay = document.getElementById('sidebarOverlay');
     const sidebarToggle = document.getElementById('sidebarToggle');
     const mobileViewport = window.matchMedia('(max-width: 768px)');
+    let desktopSidebarCollapsed = document.body.classList.contains('sidebar-collapsed');
+
+    function syncSidebarToggle() {
+        const mobile = mobileViewport.matches;
+        document.body.classList.toggle('sidebar-collapsed', !mobile && desktopSidebarCollapsed);
+        if (!sidebarToggle) return;
+        sidebarToggle.setAttribute('aria-label', mobile ? 'Close menu' : desktopSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
+        sidebarToggle.setAttribute('aria-expanded', String(mobile ? sidebar.classList.contains('open') : !desktopSidebarCollapsed));
+    }
 
     function setMobileSidebar(open) {
         if (!sidebar || !sidebarOverlay || !mobileMenuBtn) return;
@@ -15,13 +24,18 @@ document.addEventListener('DOMContentLoaded', () => {
         mobileMenuBtn.setAttribute('aria-expanded', String(open));
         sidebar.inert = mobileViewport.matches && !open;
         if (mobileViewport.matches) document.body.style.overflow = open ? 'hidden' : '';
+        syncSidebarToggle();
     }
 
     if (sidebarToggle && sidebar) {
         sidebarToggle.addEventListener('click', () => {
-            const collapsed = document.body.classList.toggle('sidebar-collapsed');
-            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-            sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            if (mobileViewport.matches) {
+                setMobileSidebar(false);
+                mobileMenuBtn?.focus();
+                return;
+            }
+            desktopSidebarCollapsed = !desktopSidebarCollapsed;
+            syncSidebarToggle();
         });
         sidebar.querySelectorAll('.nav-item').forEach(link => {
             const label = link.querySelector('span:not(.nav-icon)')?.textContent.trim();

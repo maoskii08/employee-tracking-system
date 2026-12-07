@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
     profile_photo LONGTEXT,
     cover_photo LONGTEXT,
     phone VARCHAR(191),
+    date_hired DATE,
     bio TEXT,
     FOREIGN KEY (approved_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

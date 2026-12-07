@@ -131,8 +131,10 @@
                                     <button type="button" class="btn btn-sm btn-outline" data-employee-status="<%= e.id %>"><%= ({approved:'Approved',not_approved:'Rejected',pending_hr_review:'Pending HR review',for_clarification:'For clarification'})[e.open_btw_status] || 'View status' %></button>
                                 </td>
                                 <td class="text-right">
-                                    <a href="/employees/<%= e.id %>" class="btn btn-sm btn-outline">View</a>
-                                    <a href="/employees/<%= e.id %>/edit" class="btn btn-sm btn-ghost">Edit</a>
+                                    <div class="employee-row-actions">
+                                        <a href="/employees/<%= e.id %>" class="btn btn-sm btn-outline">View</a>
+                                        <a href="/employees/<%= e.id %>/edit" class="btn btn-sm btn-ghost">Edit</a>
+                                    </div>
                                 </td>
                             </tr>
                         <% }) %>

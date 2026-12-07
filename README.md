@@ -8,7 +8,7 @@ A full-stack, enterprise attendance and workforce management web application bui
 ## Key Features
 
 - **Role-based access.** Administrators manage accounts and configuration. HR handles approvals and workforce workflows. Head HR (`HEAD_HR`) can review HR registrations and monitor coordinator attendance. Coordinators manage workforce operations for their assigned warehouse. Employees are managed records without login accounts.
-- **Company Email Authentication**: Coordinator registration strictly restricted to verified `@taascor.com` email addresses, requiring HR approval and warehouse assignment before access is granted.
+- **Account approval.** Coordinator registration requires HR approval and warehouse assignment before access is granted. A username without a domain is treated as a `@taascor.com` address.
 - **Warehouse-Level Data Isolation**: Coordinators are strictly restricted to their assigned area. Area checks in the application scope coordinator access.
 - **Employee Masterfile**: Active and Inactive views. Inactivation permanently preserves all historical attendance, schedules, and clearance cases.
 - **Role-specific masterlists.** Coordinators can edit their Employee Masterlist. HR and Head HR can edit the Coordinator Masterlist. Both use the 37-field personnel template.
@@ -98,7 +98,7 @@ Initial setup creates the first administrator using `ADMIN_EMAIL` and `ADMIN_PAS
 
 ## Deployment
 
-Use `.env.deploy.example` as the checklist for Hostinger environment variables. Set the actual values in the hosting panel and follow the deployment guide below.
+Use `.env.example` as the reference for application environment variables. Set the production values in the hosting panel and follow the deployment guide below. The optional `.env.deploy.example` template holds SSH deployment settings for a separately managed server.
 
 ## Documentation Links
 
