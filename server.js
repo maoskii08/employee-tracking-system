@@ -22,6 +22,29 @@ if (!sessionSecret || sessionSecret.length < 32 || sessionSecret.startsWith('cha
     throw new Error('SESSION_SECRET must be a random value of at least 32 characters.');
 }
 const sessionStore = createSessionStore();
+let initialization;
+
+function ensureInitialized() {
+    if (!initialization) {
+        initialization = (async () => {
+            await initializeDb();
+            try {
+                await createInitialAdmin();
+            } catch (error) {
+                // Another worker can create the same bootstrap account first.
+                if (error.code !== 'ER_DUP_ENTRY' ||
+                    !await getDb().prepare("SELECT id FROM users WHERE role = 'ADMIN' LIMIT 1").get()) {
+                    throw error;
+                }
+            }
+            await sessionStore.onReady();
+        })().catch(error => {
+            initialization = undefined;
+            throw error;
+        });
+    }
+    return initialization;
+}
 
 // Body parsing (support image upload)
 app.use(express.json({ limit: '15mb' }));
@@ -33,6 +56,17 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Trust proxy for production (Render, Heroku, etc.)
 app.set('trust proxy', 1);
+
+// Managed hosts may call the exported app without running the CLI entry point.
+app.use(async (req, res, next) => {
+    try {
+        await ensureInitialized();
+        next();
+    } catch (error) {
+        console.error('Startup failed:', error.message);
+        res.status(503).json({ status: 'unavailable' });
+    }
+});
 
 // Health check & legacy compatibility (before CSRF and session)
 app.get('/health', (req, res) => res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() }));
@@ -234,10 +268,7 @@ app.use((err, req, res, next) => {
 });
 
 async function start(port = PORT) {
-    await initializeDb();
-    await createInitialAdmin();
-    
-    await sessionStore.onReady();
+    await ensureInitialized();
     const server = app.listen(Number(port), HOST);
     await new Promise((resolve, reject) => {
         server.once('error', reject);

@@ -69,8 +69,14 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
             fs.rmdirSync(dir);
         });
         app = require('../server');
-        server = await app.start(0);
-        await t.test('startup provisions only the configured initial administrator', async () => {
+        await t.test('managed Express startup restores the session table and provisions only the configured administrator', async () => {
+            await db.exec('DROP TABLE sessions');
+            server = app.listen(0, '127.0.0.1');
+            await require('node:events').once(server, 'listening');
+            const base = `http://127.0.0.1:${server.address().port}`;
+            const login = await fetch(base + '/login');
+            assert.equal(login.status, 200);
+            assert.ok(login.headers.get('set-cookie'));
             const users = await db.prepare('SELECT email, role FROM users').all();
             assert.deepEqual(users, [{ email: process.env.ADMIN_EMAIL, role: 'ADMIN' }]);
             const { count } = await db.prepare('SELECT COUNT(*) AS count FROM coordinator_area_assignments').get();
