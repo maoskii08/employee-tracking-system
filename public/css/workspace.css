@@ -7,11 +7,7 @@
     --sidebar-width: 285px;
     --radius-lg: 8px;
     font-family: Arial, 'Helvetica Neue', sans-serif;
-    background: var(--color-bg);
     color: var(--color-primary);
-}
-.workspace-app .main-content {
-    background: radial-gradient(ellipse at 94% 0, #eee8ed 0, transparent 40%), var(--color-bg);
 }
 .workspace-app .page-content { max-width: none; padding: 12px clamp(14px, 2vw, 28px) 28px; }
 .workspace-app .sidebar { background: #fff; color: #445162; border-right: 1px solid #eef0f5; overflow: hidden; display: flex; flex-direction: column; }
@@ -104,6 +100,25 @@
 .employee-management-page .data-table td .btn { min-height: 27px; height: 27px; }
 .employee-management-page .employee-row-actions { display: flex; justify-content: flex-end; gap: 4px; }
 .workspace-app .masterlist-header { min-height: 0; margin-bottom: 10px; }
+.employee-masterlist-panel {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid #dce4f0;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px #243b6710;
+}
+.workspace-app .employee-masterlist-panel .masterlist-header {
+    margin: 0;
+    padding: 14px clamp(12px, 2vw, 22px);
+    border-bottom: 1px solid #dce4f0;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.employee-masterlist-panel .masterlist-table { border-radius: 0 0 13px 13px; }
+.employee-masterlist-panel .masterlist-table:focus-visible { outline: 2px solid #294ba7; outline-offset: -2px; }
+.employee-masterlist-panel .data-table tbody tr:nth-child(even) { background: #f7f9fd; }
+.employee-masterlist-panel .data-table tbody tr:hover { background: #edf3ff; }
+.employee-masterlist-panel .masterlist-empty { margin: 0; padding: 16px 22px; }
 .workspace-app .masterlist-header h2 { font-size: 1.15rem; }
 .workspace-app .masterlist-table .data-table th,
 .workspace-app .masterlist-table .data-table td { padding: 6px 9px; line-height: 1.35; }

@@ -1,35 +1,37 @@
 <%- include('../partials/layout-top') %>
 
-<div class="page-header masterlist-header">
-    <h2><%= title %></h2>
-    <% if (canExport) { %><a href="/masterlist/export" class="btn btn-sm btn-outline">Download Excel</a><% } %>
-</div>
+<section class="employee-masterlist-panel" aria-labelledby="employee-masterlist-title">
+    <div class="page-header masterlist-header">
+        <h2 id="employee-masterlist-title"><%= title %></h2>
+        <a href="/masterlist/export" class="btn btn-sm btn-outline">Download Excel</a>
+    </div>
 
-<% if (rows.length === 0) { %>
-    <p>No people are listed in this masterlist yet.</p>
-<% } else { %>
-    <div class="table-responsive masterlist-table" tabindex="0" role="region" aria-label="<%= title %>">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th scope="col">Action</th>
-                    <% for (const [header] of columns) { %>
-                        <th scope="col"><%= header %></th>
-                    <% } %>
-                </tr>
-            </thead>
-            <tbody>
-                <% for (const row of rows) { %>
+    <% if (rows.length === 0) { %>
+        <p class="masterlist-empty">No people are listed in this masterlist yet.</p>
+    <% } else { %>
+        <div class="table-responsive masterlist-table" tabindex="0" role="region" aria-label="<%= title %>">
+            <table class="data-table">
+                <thead>
                     <tr>
-                        <td><a href="/masterlist/<%= row.id %>/edit" class="btn btn-sm btn-outline" aria-label="Edit details for <%= row.full_name %>">Edit</a></td>
-                        <% for (const [, key] of columns) { %>
-                            <td><%= row[key] ?? '' %></td>
+                        <th scope="col">Action</th>
+                        <% for (const [header] of columns) { %>
+                            <th scope="col"><%= header %></th>
                         <% } %>
                     </tr>
-                <% } %>
-            </tbody>
-        </table>
-    </div>
-<% } %>
+                </thead>
+                <tbody>
+                    <% for (const row of rows) { %>
+                        <tr>
+                            <td><a href="/masterlist/<%= row.id %>/edit" class="btn btn-sm btn-outline" aria-label="Edit details for <%= row.full_name %>">Edit</a></td>
+                            <% for (const [, key] of columns) { %>
+                                <td><%= row[key] ?? '' %></td>
+                            <% } %>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+</section>
 
 <%- include('../partials/layout-bottom') %>

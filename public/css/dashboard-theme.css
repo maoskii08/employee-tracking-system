@@ -1,6 +1,5 @@
 /* Compact TAASCOR dashboard and navigation, following the supplied reference. */
 .workspace-app { --color-primary: #2d4ba5; --color-primary-light: #24418f; --color-bg: #f5f5fa; --radius-lg: 8px; color: #404e5c; }
-.workspace-app .main-content { background: #f5f5fa; }
 .workspace-app .page-content { padding: 18px 28px 32px 40px; }
 .workspace-app .sidebar { border: 0; }
 .workspace-app .sidebar-nav { padding-top: 0; }

@@ -57,7 +57,7 @@ html {
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     color: var(--color-gray-800);
-    background: var(--color-bg);
+    background: #dbe4f8 url('/images/login-bg.svg') center / cover no-repeat fixed;
     line-height: 1.6;
     min-height: 100vh;
 }
@@ -1290,7 +1290,6 @@ textarea.form-control {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #dbe4f8 0%, #edf2fc 50%, #d6e1f7 100%);
     padding: 30px 20px;
     position: relative;
     overflow-x: hidden;

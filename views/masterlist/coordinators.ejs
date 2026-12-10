@@ -1,0 +1,22 @@
+<%- include('../partials/layout-top', { pageStylesheet: '/css/coordinator-masterlist.css?v=2' }) %>
+
+<section class="coordinator-directory" aria-label="<%= title %>">
+    <% if (!rows.length) { %>
+        <p class="coordinator-empty">No coordinators are listed yet.</p>
+    <% } else { %>
+        <ul class="coordinator-list">
+            <% for (const { id, full_name: name } of rows) { %>
+                <li class="coordinator-record">
+                    <span class="coordinator-avatar" aria-hidden="true"><%= name?.trim().charAt(0).toUpperCase() || 'C' %></span>
+                    <strong class="coordinator-name"><%= name %></strong>
+                    <div class="coordinator-actions">
+                        <a href="/masterlist/<%= id %>" class="btn btn-outline btn-sm" aria-label="View <%= name %>">View</a>
+                        <a href="/masterlist/<%= id %>/edit" class="btn btn-primary btn-sm" aria-label="Edit <%= name %>">Edit</a>
+                    </div>
+                </li>
+            <% } %>
+        </ul>
+    <% } %>
+</section>
+
+<%- include('../partials/layout-bottom') %>

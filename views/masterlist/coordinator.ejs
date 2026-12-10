@@ -1,0 +1,18 @@
+<%- include('../partials/layout-top', { pageStylesheet: '/css/coordinator-masterlist.css?v=2' }) %>
+
+<section class="coordinator-directory">
+    <header class="coordinator-record">
+        <h2 class="coordinator-name"><%= record.full_name %></h2>
+        <div class="coordinator-actions">
+            <a href="/masterlist" class="btn btn-outline btn-sm">Back to list</a>
+            <a href="/masterlist/<%= record.id %>/edit" class="btn btn-primary btn-sm">Edit</a>
+        </div>
+    </header>
+    <dl class="coordinator-details">
+        <% for (const [label, key] of columns) { %>
+            <div><dt><%= label %></dt><dd><%= record[key] === '' || record[key] == null ? '—' : record[key] %></dd></div>
+        <% } %>
+    </dl>
+</section>
+
+<%- include('../partials/layout-bottom') %>

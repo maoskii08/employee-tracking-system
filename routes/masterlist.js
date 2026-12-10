@@ -79,7 +79,8 @@ async function rosterRows({ sql, params, idColumn }) {
 
 router.get('/', async (req, res) => {
     const scope = roster(req);
-    res.render('masterlist/index', { title: scope.title, columns, rows: await rosterRows(scope), canExport: scope.employees });
+    const template = scope.employees ? 'masterlist/index' : 'masterlist/coordinators';
+    res.render(template, { title: scope.title, columns, rows: await rosterRows(scope) });
 });
 
 router.get('/export', requireRole('COORDINATOR'), async (req, res) => {
@@ -101,21 +102,29 @@ router.get('/export', requireRole('COORDINATOR'), async (req, res) => {
     res.send(Buffer.from(data));
 });
 
+async function loadMasterlistRecord(req, res, next) {
+    const scope = roster(req);
+    const id = Number(req.params.id);
+    const record = Number.isSafeInteger(id) && id > 0
+        ? await getDb().prepare(`${scope.sql} AND ${scope.idColumn} = ?`).get(...scope.params, id)
+        : null;
+    if (!record) {
+        return res.status(404).render('error', {
+            title: 'Record Not Found', message: 'This person is not in your masterlist.', code: 404
+        });
+    }
+    req.masterlistRecord = record;
+    next();
+}
+
+router.get('/:id', requireRole('HR', 'HEAD_HR'), loadMasterlistRecord, (req, res) => {
+    res.render('masterlist/coordinator', {
+        title: 'Coordinator Record', columns, record: fieldValues(req.masterlistRecord)
+    });
+});
+
 router.route('/:id/edit')
-    .all(async (req, res, next) => {
-        const scope = roster(req);
-        const id = Number(req.params.id);
-        const record = Number.isSafeInteger(id) && id > 0
-            ? await getDb().prepare(`${scope.sql} AND ${scope.idColumn} = ?`).get(...scope.params, id)
-            : null;
-        if (!record) {
-            return res.status(404).render('error', {
-                title: 'Record Not Found', message: 'This person is not in your masterlist.', code: 404
-            });
-        }
-        req.masterlistRecord = record;
-        next();
-    })
+    .all(loadMasterlistRecord)
     .get((req, res) => {
         res.render('masterlist/edit', {
             title: 'Edit Masterlist Details', columns, record: fieldValues(req.masterlistRecord), error: null,
