@@ -130,8 +130,6 @@ for (const c of mergedCoordinators) {
     c.generatedEmail = `${slug}${count}@taascor.com`;
     c.username = `${slug}${count}`;
   }
-  // Standard password
-  c.password = 'Taascor@2026';
 }
 
 console.log('\nSample Generated Accounts (First 10):');
