@@ -4,6 +4,7 @@
   "description": "TAASCOR Attendance Monitoring System - Employee records, schedules, attendance, concerns, back-to-work clearances, and manpower requests",
   "main": "server.js",
   "scripts": {
+    "postinstall": "node services/build-commit.js",
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node db/seed.js",

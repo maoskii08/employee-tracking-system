@@ -1,4 +1,5 @@
 node_modules/
+.build-commit
 scratch/
 .env
 *.log

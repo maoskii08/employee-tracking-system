@@ -12,8 +12,10 @@ const { DateTime } = require('luxon');
 const csrfProtection = require('./middleware/csrf');
 const { attachArea } = require('./middleware/area-guard');
 const { getMenuGlow } = require('./services/notification');
+const resolveBuildCommit = require('./services/build-commit');
 
 const app = express();
+const commitSha = resolveBuildCommit();
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 
@@ -69,7 +71,10 @@ app.use(async (req, res, next) => {
 });
 
 // Health check & legacy compatibility (before CSRF and session)
-app.get('/health', (req, res) => res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() }));
+app.get('/health', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString(), commitSha });
+});
 app.get(/^\/ATTENDANCE\/health\.php$/, (req, res) => res.status(200).send('OK'));
 app.get(/^\/ATTENDANCE(?:\/.*)?$/, (req, res) => res.redirect('/dashboard'));
 app.get('/', (req, res) => res.redirect('/dashboard'));
