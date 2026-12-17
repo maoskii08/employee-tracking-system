@@ -9,15 +9,13 @@
             <span>Accounts & Privileges</span>
         </div>
     </div>
-    <div>
-        <button type="button" class="btn btn-primary" onclick="document.getElementById('createAccountCard').style.display = document.getElementById('createAccountCard').style.display === 'none' ? 'block' : 'none'">
-            ➕ Create New Account
-        </button>
-    </div>
+    <button type="button" class="btn btn-primary" id="openAccountForm" aria-controls="createAccountCard" hidden>
+        + Add User
+    </button>
 </div>
 
 <!-- Create Account Form (Collapsible) -->
-<div id="createAccountCard" class="card mb-3" style="display: none; border: 2px solid var(--color-primary);">
+<div id="createAccountCard" class="card mb-3" style="border: 2px solid var(--color-primary);">
     <div class="card-header" style="background: rgba(27,42,74,0.05);">
         <h3>Create New User Account</h3>
     </div>
@@ -36,12 +34,12 @@
                 </div>
                 <div class="form-group">
                     <label for="acc_password">Initial Password <span class="required">*</span></label>
-                    <input type="password" id="acc_password" name="password" class="form-control" placeholder="Min 6 characters" required minlength="6">
+                    <input type="password" id="acc_password" name="password" class="form-control" placeholder="Min 6 characters" required minlength="6" autocomplete="new-password">
                     <div class="form-help">Initial password for this account.</div>
                 </div>
                 <div class="form-group">
                     <label for="acc_role">Account Role <span class="required">*</span></label>
-                    <select id="acc_role" name="role" class="form-control" required onchange="toggleAreaSelect(this.value)">
+                    <select id="acc_role" name="role" class="form-control" required>
                         <option value="COORDINATOR">Coordinator (Warehouse In-Charge)</option>
                         <option value="HR">HR Staff (General Operations)</option>
                         <option value="HEAD_HR">Head HR (Coordinator Attendance Monitor)</option>
@@ -62,20 +60,40 @@
             </div>
 
             <div class="btn-group">
-                <button type="submit" class="btn btn-primary">Create Account</button>
-                <button type="button" class="btn btn-outline" onclick="document.getElementById('createAccountCard').style.display = 'none'">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save New Account</button>
+                <button type="button" class="btn btn-outline" id="cancelAccountForm" hidden>Cancel</button>
             </div>
         </form>
     </div>
 </div>
 
 <script>
-function toggleAreaSelect(role) {
-    const group = document.getElementById('areaSelectGroup');
-    if (group) {
-        group.style.display = role === 'COORDINATOR' ? 'block' : 'none';
+(() => {
+    const card = document.getElementById('createAccountCard');
+    const open = document.getElementById('openAccountForm');
+    const cancel = document.getElementById('cancelAccountForm');
+    const role = document.getElementById('acc_role');
+    function syncWarehouse() {
+        const coordinator = role.value === 'COORDINATOR';
+        document.getElementById('areaSelectGroup').hidden = !coordinator;
+        document.getElementById('acc_area').disabled = !coordinator;
     }
-}
+    role.addEventListener('change', syncWarehouse);
+    open.addEventListener('click', () => {
+        open.hidden = true;
+        card.hidden = false;
+        syncWarehouse();
+        document.getElementById('acc_name').focus();
+    });
+    cancel.addEventListener('click', () => {
+        cancel.form.reset();
+        card.hidden = true;
+        open.hidden = false;
+        open.focus();
+    });
+    card.hidden = true;
+    cancel.hidden = open.hidden = false;
+})();
 </script>
 
 <!-- User Accounts Table -->

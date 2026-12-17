@@ -541,6 +541,32 @@ test('MySQL migration, workflows, HTTP pages, and durable sessions', { skip: !pr
             assert.match(oldRequest.text, /QA Renamed Catalog Worker/);
             assert.match(oldRequest.text, new RegExp(`name="positions\\[p_${id}\\]"[^>]*value="4"`));
         });
+        await t.test('User Management creates an active administrator without a warehouse and rejects duplicates', async () => {
+            await login(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
+            const email = 'second.admin@example.org';
+            const password = randomUUID();
+            const page = await request('/admin/users');
+            const form = page.text.match(/<form action="\/admin\/create-user" method="POST">[\s\S]*?<\/form>/)[0];
+            assert.match(form, /<option value="ADMIN">/);
+            assert.match(form, /<button type="submit"[^>]*>Save New Account<\/button>/);
+            const body = new URLSearchParams({
+                _csrf: form.match(/name="_csrf" value="([^"]+)"/)[1],
+                email, password, role: 'ADMIN', full_name: 'Second Administrator'
+            });
+            const created = await request('/admin/create-user', { method: 'POST', body });
+            assert.equal(created.response.headers.get('location'), '/admin/users');
+            const list = await request('/admin/users');
+            assert.match(list.text, /ADMIN account created for Second Administrator/);
+            assert.ok(list.text.includes(`<td>${email}</td>`));
+            const admin = await db.prepare('SELECT id, role, status FROM users WHERE email = ?').get(email);
+            assert.equal(admin.role, 'ADMIN');
+            assert.equal(admin.status, 'active');
+            assert.equal(await db.prepare('SELECT id FROM coordinator_area_assignments WHERE user_id = ?').get(admin.id), undefined);
+            await request('/admin/create-user', { method: 'POST', body });
+            assert.match((await request('/admin/users')).text, /An account with that email already exists/);
+            await login(email, password);
+            assert.equal((await request('/admin/users')).response.status, 200);
+        });
         await t.test('administrator can provision Head HR and Head HR can open the attendance monitor', async () => {
             await login(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
             const password = randomUUID() + 'Aa1!';
